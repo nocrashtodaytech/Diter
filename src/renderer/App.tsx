@@ -617,7 +617,7 @@ export default function App() {
 
       {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
       {aboutOpen && <About version={boot?.version || '1.0.0'} onClose={() => setAboutOpen(false)} />}
-      {updateOpen && <Update onClose={() => setUpdateOpen(false)} />}
+      {updateOpen && <Update onClose={() => setUpdateOpen(false)} onHide={() => setUpdateOpen(false)} />}
       {historyOpen && <History onClose={() => setHistoryOpen(false)} />}
       {donateOpen && (
         <DonateDialog

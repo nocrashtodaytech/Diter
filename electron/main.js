@@ -629,53 +629,100 @@ ipcMain.handle('diter:open-external', async (_e, url) => {
 
 /* ----------------------------- 检查更新 ----------------------------- */
 
-// 防止重复触发下载安装（后台任务进行中时忽略再次点击）
-let updateInProgress = false;
+// 更新全局状态（主进程单例维护）：前端面板关闭/重开都能恢复进度，避免重复下载
+const updateState = {
+  status: 'idle', // idle | checking | available | no-update | downloading | installing | done | error
+  info: null, // UpdateInfo
+  progress: null, // { phase, pct, received, total, source?, sources? }
+  error: null,
+  result: null, // { mode, message }
+};
+
+function sendUpdateProgress(p) {
+  updateState.progress = p;
+  if (win && !win.isDestroyed()) win.webContents.send('diter:update-progress', p);
+}
+
+ipcMain.handle('diter:get-update-state', () => ({
+  status: updateState.status,
+  info: updateState.info,
+  progress: updateState.progress,
+  error: updateState.error,
+  result: updateState.result,
+}));
 
 ipcMain.handle('diter:check-update', async () => {
+  // 正在下载/安装/已完成：直接返回当前状态，不重新检查（避免「再点检查更新就重新下载」）
+  if (['downloading', 'installing', 'done'].includes(updateState.status)) {
+    return {
+      ok: true,
+      hasUpdate: true,
+      inProgress: true,
+      state: {
+        status: updateState.status,
+        progress: updateState.progress,
+        info: updateState.info,
+        result: updateState.result,
+        error: updateState.error,
+      },
+    };
+  }
+  updateState.status = 'checking';
   try {
-    return await updater.check();
+    const info = await updater.check();
+    updateState.info = info;
+    updateState.status = info.hasUpdate ? 'available' : 'no-update';
+    return info;
   } catch (e) {
+    updateState.status = 'idle';
     return { ok: false, hasUpdate: false, error: e.message };
   }
 });
 
+// 下载完成后的安装/重启确认：由主进程弹窗，前端面板即使关闭也能触发安装
+async function promptInstall(r) {
+  if (r.mode === 'restart') {
+    const parent = win && !win.isDestroyed() ? win : undefined;
+    const res = await dialog.showMessageBox(parent, {
+      type: 'info',
+      title: '更新已就绪',
+      message: '新版本已安装完成，重启 Diter 后生效。',
+      detail: '你可以立即重启，或继续使用当前版本，下次启动即为新版本。',
+      buttons: ['立即重启', '稍后'],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (res.response === 0) {
+      app.relaunch();
+      app.quit();
+    }
+  } else if (r.mode === 'quit') {
+    app.quit();
+  }
+  // manual / 其他：Linux 等平台，前端展示「已下载，请手动安装」，这里不弹窗
+}
+
 ipcMain.handle('diter:download-update', async (_e, asset) => {
+  if (updateState.status === 'downloading' || updateState.status === 'installing') {
+    return { ok: true, alreadyInProgress: true };
+  }
   if (!asset || !asset.url) return { ok: false, error: '未找到可下载的安装包' };
-  if (updateInProgress) return { ok: false, error: '更新已在进行中' };
-  updateInProgress = true;
-  // 后台静默下载 + 安装：不阻塞前端，用户可关闭更新面板继续工作
+  updateState.status = 'downloading';
+  updateState.error = null;
+  updateState.result = null;
+  sendUpdateProgress({ phase: 'downloading', pct: 0, received: 0, total: asset.size || 0 });
+  // 后台静默下载 + 安装：不阻塞前端，用户可隐藏更新面板继续工作
   (async () => {
     try {
-      const r = await updater.downloadAndInstall(asset, (p) => {
-        if (win && !win.isDestroyed()) win.webContents.send('diter:update-progress', p);
-      });
+      const r = await updater.downloadAndInstall(asset, (p) => sendUpdateProgress(p));
+      updateState.status = 'done';
+      updateState.result = r;
       if (win && !win.isDestroyed()) win.webContents.send('diter:update-done', r);
-      if (r.mode === 'restart') {
-        // macOS：已复制到 /Applications，弹系统对话框提示重启（可稍后）
-        const res = await dialog.showMessageBox(win, {
-          type: 'info',
-          title: '更新已就绪',
-          message: '新版本已安装完成，重启 Diter 后生效。',
-          detail: '你可以立即重启，或继续使用当前版本，下次启动即为新版本。',
-          buttons: ['立即重启', '稍后'],
-          defaultId: 0,
-          cancelId: 1,
-        });
-        if (res.response === 0) {
-          app.relaunch();
-          app.quit();
-        }
-      } else if (r.mode === 'quit') {
-        // Windows：新进程已启动，旧进程直接退出
-        app.quit();
-      }
+      await promptInstall(r);
     } catch (e) {
-      if (win && !win.isDestroyed()) {
-        win.webContents.send('diter:update-error', { message: e.message });
-      }
-    } finally {
-      updateInProgress = false;
+      updateState.status = 'error';
+      updateState.error = e.message || '更新失败';
+      if (win && !win.isDestroyed()) win.webContents.send('diter:update-error', { message: updateState.error });
     }
   })();
   return { ok: true, started: true };

@@ -71,6 +71,7 @@ contextBridge.exposeInMainWorld('diter', {
   setAppearance: (a) => ipcRenderer.invoke('diter:set-appearance', a),
   getSettings: () => ipcRenderer.invoke('diter:get-settings'),
   checkUpdate: () => ipcRenderer.invoke('diter:check-update'),
+  getUpdateState: () => ipcRenderer.invoke('diter:get-update-state'),
   downloadUpdate: (asset) => ipcRenderer.invoke('diter:download-update', asset),
   finishUpdate: (mode) => ipcRenderer.invoke('diter:finish-update', mode),
   pathForFile: (file) => {

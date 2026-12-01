@@ -126,6 +126,16 @@ export interface UpdateProgress {
   pct: number;
   received: number;
   total: number;
+  source?: number;
+  sources?: number;
+}
+
+export interface UpdateState {
+  status: 'idle' | 'checking' | 'available' | 'no-update' | 'downloading' | 'installing' | 'done' | 'error';
+  info?: UpdateInfo | null;
+  progress?: UpdateProgress | null;
+  error?: string | null;
+  result?: { mode: string; message?: string } | null;
 }
 
 export interface StartPayload {
@@ -184,7 +194,8 @@ export interface DiterApi {
   setAppearance(a: Appearance): Promise<Appearance>;
   getSettings(): Promise<{ appearance: Appearance; defaultLanguage: boolean }>;
   checkUpdate(): Promise<UpdateInfo>;
-  downloadUpdate(asset: UpdateAsset): Promise<{ ok: boolean; mode?: string; message?: string; error?: string }>;
+  getUpdateState(): Promise<UpdateState>;
+  downloadUpdate(asset: UpdateAsset): Promise<{ ok: boolean; mode?: string; message?: string; error?: string; alreadyInProgress?: boolean }>;
   finishUpdate(mode: string): Promise<void>;
   pathForFile(file: File): string;
   onEvent(cb: (e: JobEvent) => void): () => void;

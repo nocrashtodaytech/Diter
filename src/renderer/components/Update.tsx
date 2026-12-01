@@ -24,19 +24,24 @@ function plainNotes(md: string) {
     .trim();
 }
 
-export function Update({ onClose }: { onClose: () => void }) {
+export function Update({ onClose, onHide }: { onClose: () => void; onHide: () => void }) {
   const { t } = useI18n();
   const [phase, setPhase] = useState<Phase>('checking');
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<UpdateProgress | null>(null);
   const [busy, setBusy] = useState(false);
+  const [doneMode, setDoneMode] = useState<string | null>(null);
 
   const check = async () => {
     setPhase('checking');
     setError('');
     try {
       const r = await api().checkUpdate();
+      if ((r as any).inProgress) {
+        restoreState((r as any).state);
+        return;
+      }
       if (!r.ok) {
         setError(r.error || t('updateFailed'));
         setPhase('error');
@@ -58,15 +63,61 @@ export function Update({ onClose }: { onClose: () => void }) {
     }
   };
 
+  /** 从主进程的全局状态恢复（下载中/安装中/已完成/出错） */
+  const restoreState = (s: any) => {
+    if (!s) return;
+    if (s.info) setInfo(s.info);
+    if (s.progress) setProgress(s.progress);
+    switch (s.status) {
+      case 'downloading':
+        setPhase('downloading');
+        setBusy(true);
+        break;
+      case 'installing':
+        setPhase('installing');
+        setBusy(true);
+        break;
+      case 'done':
+        setPhase('done');
+        setDoneMode(s.result?.mode || null);
+        setBusy(false);
+        break;
+      case 'error':
+        setError(s.error || t('updateFailed'));
+        setPhase('error');
+        setBusy(false);
+        break;
+      default:
+        break;
+    }
+  };
+
   useEffect(() => {
-    check();
+    // 打开面板：先查询主进程状态（可能正在后台下载），有则恢复，无则检查
+    api()
+      .getUpdateState()
+      .then((s) => {
+        if (s && ['downloading', 'installing', 'done', 'error'].includes(s.status)) {
+          restoreState(s);
+        } else {
+          check();
+        }
+      })
+      .catch(() => check());
+
     const offP = api().onUpdateProgress((p) => {
       setProgress(p);
-      if (p.phase === 'downloading') setPhase('downloading');
-      else if (p.phase === 'installing') setPhase('installing');
+      if (p.phase === 'downloading') {
+        setPhase('downloading');
+        setBusy(true);
+      } else if (p.phase === 'installing') {
+        setPhase('installing');
+        setBusy(true);
+      }
     });
-    const offD = api().onUpdateDone(() => {
+    const offD = api().onUpdateDone((r) => {
       setPhase('done');
+      setDoneMode(r?.mode || null);
       setBusy(false);
     });
     const offE = api().onUpdateError((err) => {
@@ -88,8 +139,12 @@ export function Update({ onClose }: { onClose: () => void }) {
     setProgress({ phase: 'downloading', pct: 0, received: 0, total: info.asset.size });
     setPhase('downloading');
     try {
-      // 后台静默下载 + 安装：此调用立即返回，进度经事件广播，面板可关闭
-      await api().downloadUpdate(info.asset);
+      const r = await api().downloadUpdate(info.asset);
+      if ((r as any)?.alreadyInProgress) {
+        // 已在后台下载：查询状态并恢复进度
+        const s = await api().getUpdateState();
+        restoreState(s);
+      }
     } catch (e: any) {
       setError(e?.message || t('updateFailed'));
       setPhase('error');
@@ -97,10 +152,11 @@ export function Update({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const isBusyPhase = phase === 'downloading' || phase === 'installing';
   const pct = progress ? Math.max(0, Math.min(100, Math.round(progress.pct * 100))) : 0;
 
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay" onClick={isBusyPhase ? onHide : onClose}>
       <div className="modal about-modal" onClick={(e) => e.stopPropagation()}>
         <div className="about-hero">
           <div className="brand-mark" style={{ width: 52, height: 52, borderRadius: 14 }}>
@@ -122,9 +178,7 @@ export function Update({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          {phase === 'no-update' && (
-            <div className="update-line ok">{t('alreadyLatest')} · v{info?.current}</div>
-          )}
+          {phase === 'no-update' && <div className="update-line ok">{t('alreadyLatest')} · v{info?.current}</div>}
 
           {phase === 'available' && info && (
             <>
@@ -159,7 +213,11 @@ export function Update({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          {phase === 'done' && <div className="update-line ok">{t('updateDone')}</div>}
+          {phase === 'done' && (
+            <div className="update-line ok">
+              {doneMode === 'manual' ? t('updateDoneManual') : t('updateDone')}
+            </div>
+          )}
 
           {phase === 'error' && <div className="update-line err">{error || t('updateFailed')}</div>}
         </div>
@@ -174,6 +232,11 @@ export function Update({ onClose }: { onClose: () => void }) {
                 {t('downloadInstall')}
               </button>
             </>
+          )}
+          {(phase === 'downloading' || phase === 'installing') && (
+            <button className="btn primary" onClick={onHide}>
+              {t('hideToBackground')}
+            </button>
           )}
           {phase === 'error' && (
             <>

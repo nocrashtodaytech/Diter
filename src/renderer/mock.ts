@@ -285,6 +285,9 @@ export function createMock(): DiterApi {
     async checkUpdate() {
       return { ok: true, hasUpdate: false, current: '1.0.0', latest: '1.0.0' };
     },
+    async getUpdateState() {
+      return { status: 'idle', info: null, progress: null, error: null, result: null };
+    },
     async downloadUpdate() {
       return { ok: true, mode: 'manual', message: 'preview' };
     },

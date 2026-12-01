@@ -121,7 +121,18 @@ async function check() {
 
 /* ----------------------------- 下载 ----------------------------- */
 
-function download(url, dest, onProgress) {
+/**
+ * GitHub 的 release 直链（objects.githubusercontent.com）在国内经常极慢甚至超时，
+ * 因此按顺序尝试多路下载源：先直连，失败/卡顿再切加速镜像。
+ */
+const DOWNLOAD_MIRRORS = [
+  (u) => u, // 直链
+  (u) => 'https://ghfast.top/' + u,
+  (u) => 'https://gh-proxy.com/' + u,
+];
+
+/** 单路下载：带连接超时 + 空闲超时（长时间无数据判定卡死，而不是无限等） */
+function downloadOnce(url, dest, onProgress, idleTimeoutMs = 45000) {
   return new Promise((resolve, reject) => {
     const doReq = (u, redirects) => {
       const mod = u.startsWith('https') ? https : http;
@@ -138,20 +149,50 @@ function download(url, dest, onProgress) {
         const total = parseInt(res.headers['content-length'] || '0', 10);
         let received = 0;
         const out = fs.createWriteStream(dest);
+        let idle = setTimeout(() => req.destroy(new Error('下载超时')), idleTimeoutMs);
         res.on('data', (chunk) => {
           received += chunk.length;
+          clearTimeout(idle);
+          idle = setTimeout(() => req.destroy(new Error('下载超时')), idleTimeoutMs);
           if (onProgress) onProgress({ received, total, pct: total > 0 ? received / total : 0 });
         });
         res.pipe(out);
-        out.on('finish', () => out.close(() => resolve(dest)));
-        out.on('error', reject);
+        out.on('finish', () => {
+          clearTimeout(idle);
+          out.close(() => resolve(dest));
+        });
+        out.on('error', (e) => {
+          clearTimeout(idle);
+          reject(e);
+        });
       });
       req.on('error', reject);
-      // 安装包可能较大，设置 30 分钟下载超时，避免卡死
-      req.setTimeout(1800000, () => req.destroy(new Error('下载超时')));
+      // 连接超时 15s（DNS/TCP/TLS 阶段）
+      req.setTimeout(15000, () => req.destroy(new Error('连接超时')));
     };
     doReq(url, 0);
   });
+}
+
+/** 多路下载：依次尝试直链与镜像，某一路失败/卡死则清理残留并切下一路 */
+async function download(url, dest, onProgress) {
+  try {
+    fs.rmSync(dest, { force: true });
+  } catch {}
+  const urls = DOWNLOAD_MIRRORS.map((f) => f(url));
+  let lastErr = null;
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      onProgress?.({ source: i, sources: urls.length });
+      return await downloadOnce(urls[i], dest, onProgress);
+    } catch (e) {
+      lastErr = e;
+      try {
+        fs.rmSync(dest, { force: true });
+      } catch {}
+    }
+  }
+  throw lastErr || new Error('下载失败');
 }
 
 /* ----------------------------- 安装 ----------------------------- */
@@ -248,9 +289,21 @@ async function downloadAndInstall(asset, onProgress) {
   const dest = path.join(tmpDir, asset.name);
   try {
     onProgress({ phase: 'downloading', pct: 0, received: 0, total: asset.size || 0 });
-    await download(asset.url, dest, (p) =>
-      onProgress({ phase: 'downloading', pct: p.pct, received: p.received, total: p.total })
-    );
+    await download(asset.url, dest, (p) => {
+      if (p.received !== undefined) {
+        onProgress({ phase: 'downloading', pct: p.pct, received: p.received, total: p.total, source: p.source, sources: p.sources });
+      } else {
+        // 切换下载源时，保留当前进度但标记来源
+        onProgress({ phase: 'downloading', pct: 0, received: 0, total: asset.size || 0, source: p.source, sources: p.sources });
+      }
+    });
+    // 下载完成后校验大小，防止镜像下载不完整或被篡改
+    if (asset.size > 0) {
+      const actual = fs.statSync(dest).size;
+      if (actual !== asset.size) {
+        throw new Error(`下载文件大小不一致（期望 ${asset.size}，实际 ${actual}），已中止安装`);
+      }
+    }
     onProgress({ phase: 'installing', pct: 1, received: asset.size || 0, total: asset.size || 0 });
     const r = await install(dest, asset.name);
     return r;

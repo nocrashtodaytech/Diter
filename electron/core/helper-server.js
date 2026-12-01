@@ -131,29 +131,45 @@ function startServer() {
       log(`listening on ${SOCK} uid=${typeof process.getuid === 'function' ? process.getuid() : 'n/a'}`);
     });
 
-  // 若已有助手在运行（socket 可连），本实例直接退出，避免重复
+  // 若已有助手在运行：先询问其 uid。是 root（Windows 上有响应即可）则本实例退出；
+  // 否则（Unix 上非 root）说明旧助手是残留的低权限进程，占着 socket 会让新的 root 助手
+  // 起不来、写盘时打开设备报 EACCES —— 此时接管 socket，强制用本实例（root）重新监听。
+  const takeOver = () => {
+    if (process.platform !== 'win32') {
+      try {
+        fs.unlinkSync(SOCK);
+      } catch {}
+    }
+    listen();
+  };
+
   const probe = net.connect(SOCK);
+  let probeBuf = '';
   probe.on('connect', () => {
+    probe.write(JSON.stringify({ t: 'ping', id: 0 }) + '\n');
+  });
+  probe.on('data', (d) => {
+    probeBuf += d.toString();
+    if (!probeBuf.includes('\n')) return;
+    let isRootHelper = false;
+    try {
+      const m = JSON.parse(probeBuf.split('\n')[0]);
+      if (m.t === 'pong') {
+        // Windows 无 getuid，能响应 ping 即视为可用；Unix 要求 uid === 0
+        isRootHelper = process.platform === 'win32' ? true : m.uid === 0;
+      }
+    } catch {}
     probe.destroy();
-    process.exit(0);
+    if (isRootHelper) process.exit(0);
+    else takeOver();
   });
   probe.on('error', () => {
     probe.destroy();
-    if (process.platform !== 'win32') {
-      try {
-        fs.unlinkSync(SOCK);
-      } catch {}
-    }
-    listen();
+    takeOver();
   });
   probe.setTimeout(1500, () => {
     probe.destroy();
-    if (process.platform !== 'win32') {
-      try {
-        fs.unlinkSync(SOCK);
-      } catch {}
-    }
-    listen();
+    takeOver();
   });
 }
 
