@@ -193,6 +193,8 @@ export function DoneView({
   onEject,
   onAgain,
   label,
+  autoEjected = false,
+  showBootGuide = false,
 }: {
   result: any;
   device: Device;
@@ -200,6 +202,8 @@ export function DoneView({
   onEject: () => void;
   onAgain: () => void;
   label?: string;
+  autoEjected?: boolean;
+  showBootGuide?: boolean;
 }) {
   const { t } = useI18n();
   const v = result?.verification;
@@ -263,12 +267,26 @@ export function DoneView({
         </p>
       )}
 
+      {showBootGuide && (
+        <div className="boot-guide">
+          <div className="boot-guide-title">{t('bootGuide')}</div>
+          <ol className="boot-guide-steps">
+            <li>{t('bootStep1')}</li>
+            <li>{t('bootStep2')}</li>
+            <li>{t('bootStep3')}</li>
+            <li>{t('bootStep4')}</li>
+          </ol>
+        </div>
+      )}
+
+      {autoEjected && <div className="auto-ejected">{t('autoEjected')}</div>}
+
       <div className="result-actions">
         <button className="btn ghost" onClick={onAgain}>
           {t('again')}
         </button>
-        <button className="btn primary" onClick={onEject}>
-          {t('eject')}
+        <button className="btn primary" onClick={onEject} disabled={autoEjected}>
+          {autoEjected ? t('autoEjected') : t('eject')}
         </button>
       </div>
     </div>

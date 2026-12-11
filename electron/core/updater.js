@@ -131,38 +131,69 @@ const DOWNLOAD_MIRRORS = [
   (u) => 'https://gh-proxy.com/' + u,
 ];
 
-/** 单路下载：带连接超时 + 空闲超时（长时间无数据判定卡死，而不是无限等） */
-function downloadOnce(url, dest, onProgress, idleTimeoutMs = 45000) {
+/**
+ * 单路下载（断点续传）：下载到 `${dest}.part`，支持 HTTP Range 续传。
+ * - 若 .part 已存在，从已下载的 offset 继续（发 Range 请求）；
+ * - 服务器返回 206 表示续传成功；返回 200 表示不支持 Range，自动截断 .part 重新下载；
+ * - 空闲超时 / 连接超时只中断当前连接，.part 保留，供切源后继续续传。
+ */
+function downloadWithResume(url, dest, onProgress, idleTimeoutMs = 45000) {
+  const partFile = dest + '.part';
   return new Promise((resolve, reject) => {
+    let offset = 0;
+    try {
+      if (fs.existsSync(partFile)) offset = fs.statSync(partFile).size;
+    } catch {}
+
     const doReq = (u, redirects) => {
+      const headers = { 'User-Agent': 'Diter-Updater' };
+      if (offset > 0) headers['Range'] = `bytes=${offset}-`;
       const mod = u.startsWith('https') ? https : http;
-      const req = mod.get(u, { headers: { 'User-Agent': 'Diter-Updater' } }, (res) => {
+      const req = mod.get(u, { headers }, (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           res.resume();
           if (redirects > 5) return reject(new Error('重定向次数过多'));
           return doReq(res.headers.location, redirects + 1);
         }
-        if (res.statusCode !== 200) {
+        const resumed = res.statusCode === 206;
+        const full = res.statusCode === 200;
+        if (!resumed && !full) {
           res.resume();
           return reject(new Error(`下载失败 HTTP ${res.statusCode}`));
         }
-        const total = parseInt(res.headers['content-length'] || '0', 10);
-        let received = 0;
-        const out = fs.createWriteStream(dest);
+        // 服务器忽略 Range 返回 200：重置 offset，截断 .part 从头下
+        if (full && offset > 0) {
+          offset = 0;
+          try {
+            fs.truncateSync(partFile, 0);
+          } catch {}
+        }
+        // 总大小：续传从 Content-Range 取，完整下载从 Content-Length 取
+        let total = 0;
+        if (resumed && res.headers['content-range']) {
+          const m = /\/(\d+)/.exec(res.headers['content-range']);
+          if (m) total = parseInt(m[1], 10);
+        } else {
+          total = parseInt(res.headers['content-length'] || '0', 10);
+        }
+        const out = fs.createWriteStream(partFile, { flags: resumed ? 'a' : 'w' });
         let idle = setTimeout(() => req.destroy(new Error('下载超时')), idleTimeoutMs);
+        let received = 0;
         res.on('data', (chunk) => {
           received += chunk.length;
           clearTimeout(idle);
           idle = setTimeout(() => req.destroy(new Error('下载超时')), idleTimeoutMs);
-          if (onProgress) onProgress({ received, total, pct: total > 0 ? received / total : 0 });
+          const soFar = offset + received;
+          if (onProgress) onProgress({ received: soFar, total, pct: total > 0 ? soFar / total : 0, resumed: offset > 0 });
         });
         res.pipe(out);
         out.on('finish', () => {
           clearTimeout(idle);
-          out.close(() => resolve(dest));
+          out.close(() => resolve({ resumed: offset > 0, bytes: offset + received }));
         });
         out.on('error', (e) => {
           clearTimeout(idle);
+          req.destroy();
           reject(e);
         });
       });
@@ -174,22 +205,28 @@ function downloadOnce(url, dest, onProgress, idleTimeoutMs = 45000) {
   });
 }
 
-/** 多路下载：依次尝试直链与镜像，某一路失败/卡死则清理残留并切下一路 */
+/** 多路下载：依次尝试直链与镜像，失败/卡死保留 .part 供下一路续传 */
 async function download(url, dest, onProgress) {
-  try {
-    fs.rmSync(dest, { force: true });
-  } catch {}
+  const partFile = dest + '.part';
   const urls = DOWNLOAD_MIRRORS.map((f) => f(url));
   let lastErr = null;
   for (let i = 0; i < urls.length; i++) {
     try {
       onProgress?.({ source: i, sources: urls.length });
-      return await downloadOnce(urls[i], dest, onProgress);
+      await downloadWithResume(urls[i], dest, onProgress);
+      // 下载完成：.part → 正式文件
+      try {
+        fs.renameSync(partFile, dest);
+      } catch {
+        fs.copyFileSync(partFile, dest);
+        try {
+          fs.rmSync(partFile, { force: true });
+        } catch {}
+      }
+      return dest;
     } catch (e) {
       lastErr = e;
-      try {
-        fs.rmSync(dest, { force: true });
-      } catch {}
+      // 保留 .part 供下一路续传
     }
   }
   throw lastErr || new Error('下载失败');

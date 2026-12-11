@@ -11,6 +11,7 @@ const elevation = require('./core/elevation');
 const helperServer = require('./core/helper-server');
 const helper = require('./core/helper-client');
 const updater = require('./core/updater');
+const ventoy = require('./core/ventoy');
 const { run } = require('./core/util');
 const { setLang } = require('./core/i18n');
 const pkg = require('../package.json');
@@ -615,6 +616,35 @@ ipcMain.handle('diter:assert-writable', async (_e, { device, imageSize, allowUnk
   }
 });
 ipcMain.handle('diter:reveal', async (_e, p) => shell.showItemInFolder(p));
+ipcMain.handle('diter:read-log', async (_e, p) => {
+  try {
+    const content = fs.readFileSync(p, 'utf8');
+    return { ok: true, content: content.slice(-20000) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
+/* ----------------------------- Ventoy 多镜像启动盘 ----------------------------- */
+
+ipcMain.handle('diter:detect-ventoy', async (_e, deviceId) => {
+  try {
+    const res = await devices.list({ imageSize: 0 });
+    const dev = (res.devices || []).find((d) => d.id === deviceId);
+    if (!dev) return { isVentoy: false, error: '未找到设备' };
+    return ventoy.detect(dev);
+  } catch (e) {
+    return { isVentoy: false, error: e.message };
+  }
+});
+
+ipcMain.handle('diter:copy-to-ventoy', async (_e, { deviceId, imagePaths }) => {
+  const res = await devices.list({ imageSize: 0 });
+  const dev = (res.devices || []).find((d) => d.id === deviceId);
+  if (!dev) throw new Error('未找到设备');
+  return ventoy.copyImages(dev, imagePaths || [], () => {});
+});
+
 ipcMain.handle('diter:get-history', () => {
   try {
     const hist = JSON.parse(fs.readFileSync(HISTORY_FILE(), 'utf8'));

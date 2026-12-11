@@ -220,6 +220,15 @@ export function createMock(): DiterApi {
       return { ok: true };
     },
     async reveal() {},
+    async readLog() {
+      return { ok: true, content: '' };
+    },
+    async detectVentoy() {
+      return { isVentoy: false };
+    },
+    async copyToVentoy() {
+      return { copied: [], dataDir: '' };
+    },
     async openExternal(url: string) {
       window.open(url, '_blank');
     },

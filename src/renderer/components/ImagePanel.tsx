@@ -17,12 +17,14 @@ export function ImagePanel({
   onClear,
   dragActive,
   loading,
+  onGetImage,
 }: {
   image: ImageInfo | null;
   onPick: () => void;
   onClear: () => void;
   dragActive: boolean;
   loading: boolean;
+  onGetImage?: () => void;
 }) {
   const { t } = useI18n();
   if (!image) {
@@ -46,6 +48,17 @@ export function ImagePanel({
             <span className="fmt">.dmg</span>
             <span className="fmt">.app</span>
           </div>
+        )}
+        {!loading && onGetImage && (
+          <button
+            className="btn ghost sm dz-get"
+            onClick={(e) => {
+              e.stopPropagation();
+              onGetImage();
+            }}
+          >
+            {t('getImage')}
+          </button>
         )}
       </div>
     );

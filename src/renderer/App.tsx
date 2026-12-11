@@ -13,6 +13,8 @@ import { Settings } from './components/Settings';
 import { Update } from './components/Update';
 import { History } from './components/History';
 import { DonateDialog } from './components/DonateDialog';
+import { ImageSource } from './components/ImageSource';
+import { VentoyPanel } from './components/VentoyPanel';
 
 type View = 'select' | 'writing' | 'done' | 'error';
 
@@ -47,6 +49,9 @@ export default function App() {
   const [updateOpen, setUpdateOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
+  const [imageSourceOpen, setImageSourceOpen] = useState(false);
+  const [ventoyOpen, setVentoyOpen] = useState(false);
+  const [autoEjected, setAutoEjected] = useState(false);
   const [verify, setVerify] = useState(true);
   const [persistence, setPersistence] = useState(false);
   const [allowUnknown, setAllowUnknown] = useState(false);
@@ -257,6 +262,27 @@ export default function App() {
   const selected = useMemo(() => devices.find((d) => d.id === selectedId) || null, [devices, selectedId]);
   const canStart = !!image && !!selected && selected.selectable && !probing;
 
+  /* ---------------------------- 写盘完成后自动弹出 ---------------------------- */
+  useEffect(() => {
+    if (view !== 'done') return;
+    if (mode === 'backup') return; // 备份是读操作，不弹出
+    const devId = mode === 'write' ? selected?.id : toolDevice?.id;
+    if (!devId) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api()
+        .eject(devId)
+        .then(() => {
+          if (!cancelled) setAutoEjected(true);
+        })
+        .catch(() => {});
+    }, 900);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [view, mode, selected, toolDevice]);
+
   /* ---------------------------- 动作 ---------------------------- */
   const handleStart = () => {
     if (!canStart) return;
@@ -338,6 +364,7 @@ export default function App() {
     setProgress(EMPTY_PROGRESS);
     setMode('write');
     setToolDevice(null);
+    setAutoEjected(false);
   };
 
   const requestElevation = async () => {
@@ -394,6 +421,10 @@ export default function App() {
           </div>
         </div>
 
+        <button className="btn ghost sm topbar-ventoy" onClick={() => setVentoyOpen(true)} title={t('ventoy')}>
+          {t('ventoy')}
+        </button>
+
         <div className="topbar-spacer" />
 
         {isMock() && (
@@ -449,6 +480,7 @@ export default function App() {
                 onClear={() => image && removeImage(image)}
                 dragActive={dragActive}
                 loading={probing}
+                onGetImage={() => setImageSourceOpen(true)}
               />
               {imageQueue.length > 1 && (
                 <div className="queue">
@@ -571,6 +603,8 @@ export default function App() {
           onEject={eject}
           onAgain={reset}
           label={mode === 'erase' ? t('eraseDone') : mode === 'backup' ? t('backupDone') : undefined}
+          autoEjected={autoEjected}
+          showBootGuide={mode === 'write'}
         />
       )}
 
@@ -619,6 +653,8 @@ export default function App() {
       {aboutOpen && <About version={boot?.version || '1.0.0'} onClose={() => setAboutOpen(false)} />}
       {updateOpen && <Update onClose={() => setUpdateOpen(false)} onHide={() => setUpdateOpen(false)} />}
       {historyOpen && <History onClose={() => setHistoryOpen(false)} />}
+      {imageSourceOpen && <ImageSource onClose={() => setImageSourceOpen(false)} />}
+      {ventoyOpen && <VentoyPanel onClose={() => setVentoyOpen(false)} />}
       {donateOpen && (
         <DonateDialog
           onDonate={() => {

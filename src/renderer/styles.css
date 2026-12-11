@@ -1893,4 +1893,228 @@ body.is-mac .panel {
   }
 }
 
+/* ------------------------------ 顶栏 Ventoy 按钮 ------------------------------ */
+.topbar-ventoy {
+  flex: 0 0 auto;
+  margin-left: 12px;
+}
+
+/* ------------------------------ 获取镜像入口 ------------------------------ */
+.dz-get {
+  margin-top: 12px;
+}
+
+/* ------------------------------ 镜像下载源 ------------------------------ */
+.src-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.src-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--panel-3);
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  color: var(--text);
+  transition: background 0.15s;
+}
+.src-item:hover {
+  background: var(--panel-2);
+}
+.src-orb {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.src-name {
+  flex: 1;
+  font-weight: 500;
+}
+.src-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  color: var(--faint);
+  background: var(--panel-3);
+  border: 1px solid var(--line-2);
+}
+.src-arrow {
+  color: var(--faint);
+  font-size: 13px;
+}
+
+/* ------------------------------ 历史日志详情 ------------------------------ */
+.history-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.history-actions {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.history-error {
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 12px;
+  margin: 8px 0;
+  word-break: break-word;
+}
+.history-error-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.history-error-body {
+  white-space: pre-wrap;
+}
+.history-log-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+  margin: 12px 0 6px;
+}
+.history-log-loading {
+  font-size: 12px;
+  color: var(--faint);
+  padding: 12px 0;
+}
+.history-log {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.55;
+  max-height: 300px;
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--panel-3);
+  color: var(--dim);
+  white-space: pre-wrap;
+  word-break: break-all;
+  margin: 0;
+}
+
+/* ------------------------------ 写盘完成：引导 + 自动弹出 ------------------------------ */
+.boot-guide {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: var(--panel-3);
+  text-align: left;
+  max-width: 420px;
+}
+.boot-guide-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+  margin-bottom: 8px;
+}
+.boot-guide-steps {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--text);
+  line-height: 1.9;
+}
+.auto-ejected {
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--ok);
+}
+
+/* ------------------------------ Ventoy 面板 ------------------------------ */
+.ventoy-devices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ventoy-device {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--panel-3);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  color: var(--text);
+}
+.ventoy-device.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.ventoy-device-name {
+  flex: 1;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ventoy-device-size {
+  font-size: 11px;
+  color: var(--faint);
+}
+.ventoy-ok {
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 12.5px;
+}
+.ventoy-warn {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12.5px;
+}
+.ventoy-images {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.ventoy-image {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--panel-3);
+}
+.ventoy-image-name {
+  flex: 1;
+  font-size: 12px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ------------------------------ 下载镜像（已移除） ------------------------------ */

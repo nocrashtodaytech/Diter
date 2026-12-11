@@ -2,11 +2,15 @@ import React, { useEffect, useState } from 'react';
 import type { HistoryEntry } from '../types';
 import { api } from '../api';
 import { useI18n } from '../i18n';
+import { Alert } from './Icons';
 
-/** 任务历史面板：列出最近的写入 / 擦除 / 备份记录，可定位对应日志文件 */
+/** 任务历史面板：时间线列出写入 / 擦除 / 备份记录，可点开查看错误详情与完整日志 */
 export function History({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const [items, setItems] = useState<HistoryEntry[]>([]);
+  const [viewing, setViewing] = useState<HistoryEntry | null>(null);
+  const [log, setLog] = useState<{ content: string; error?: string } | null>(null);
+  const [loadingLog, setLoadingLog] = useState(false);
 
   useEffect(() => {
     api()
@@ -14,6 +18,20 @@ export function History({ onClose }: { onClose: () => void }) {
       .then(setItems)
       .catch(() => {});
   }, []);
+
+  const openLog = async (h: HistoryEntry) => {
+    setViewing(h);
+    setLog(null);
+    setLoadingLog(true);
+    try {
+      const r = await api().readLog(h.logFile);
+      setLog(r.ok ? { content: r.content || '' } : { content: '', error: r.error || t('unknownError') });
+    } catch (e: any) {
+      setLog({ content: '', error: e?.message || t('unknownError') });
+    } finally {
+      setLoadingLog(false);
+    }
+  };
 
   const typeLabel = (type: string) =>
     type === 'erase' ? t('erase') : type === 'backup' ? t('backup') : t('writeOp');
@@ -27,9 +45,57 @@ export function History({ onClose }: { onClose: () => void }) {
     return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
   };
 
+  /* ---------------- 日志详情视图 ---------------- */
+  if (viewing) {
+    return (
+      <div className="overlay" onClick={onClose}>
+        <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
+          <div className="history-detail-head">
+            <div>
+              <div className="history-title">
+                {typeLabel(viewing.type)}
+                <span className={`history-result ${viewing.result}`}>{resultLabel(viewing.result)}</span>
+              </div>
+              <div className="history-meta">{timeStr(viewing.time)}</div>
+            </div>
+            <button className="btn ghost sm" onClick={() => setViewing(null)}>
+              {t('close')}
+            </button>
+          </div>
+
+          {viewing.error && (
+            <div className="history-error">
+              <div className="history-error-label">
+                <Alert size={12} style={{ color: 'var(--danger)' }} />
+                {t('errorDetail')}
+              </div>
+              <div className="history-error-body">{viewing.error}</div>
+            </div>
+          )}
+
+          <div className="history-log-title">{t('logContent')}</div>
+          {loadingLog ? (
+            <div className="history-log-loading">{t('checkingUpdate')}</div>
+          ) : log?.error ? (
+            <div className="history-error">{log.error}</div>
+          ) : (
+            <pre className="history-log">{log?.content || t('historyEmpty')}</pre>
+          )}
+
+          <div className="modal-actions">
+            <button className="btn primary" onClick={() => setViewing(null)}>
+              {t('close')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------------- 列表视图 ---------------- */
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 470 }}>
+      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 500 }}>
         <h3>{t('history')}</h3>
         {items.length === 0 ? (
           <p style={{ marginTop: 12 }}>{t('historyEmpty')}</p>
@@ -47,9 +113,14 @@ export function History({ onClose }: { onClose: () => void }) {
                     {h.error ? ` · ${h.error}` : ''}
                   </div>
                 </div>
-                <button className="btn ghost sm" onClick={() => api().reveal(h.logFile)}>
-                  {t('revealLog')}
-                </button>
+                <div className="history-actions">
+                  <button className="btn ghost sm" onClick={() => openLog(h)}>
+                    {t('viewLog')}
+                  </button>
+                  <button className="btn ghost sm" onClick={() => api().reveal(h.logFile)}>
+                    {t('revealLog')}
+                  </button>
+                </div>
               </div>
             ))}
           </div>

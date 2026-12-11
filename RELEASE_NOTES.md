@@ -1,21 +1,23 @@
-# Diter v2.0.5
+# Diter v2.0.6
 
-A reliability release fixing update downloads and the write-permission error. Diter is a cross-platform bootable USB drive creator.
+A usability release that improves update downloads, adds image discovery, a Ventoy multi-ISO mode, and a smoother post-write flow. Diter is a cross-platform bootable USB drive creator.
 
 ## What's Changed
 
-### Improvements
+### Updates
 
-- **Faster updates.** Update downloads now fall back to mirror servers when the GitHub direct link is slow or times out, with per-attempt idle timeouts instead of one long hang. The downloaded package is also size-checked before installing.
-- **Resumable update progress.** The download panel can now be hidden to the background and reopened — the progress bar and install prompt are restored instead of re-downloading.
+- **Resumable download.** Update packages now download to a `.part` file with HTTP Range support — switching mirror servers continues from where it left off instead of restarting, and the file is size-checked before installing.
 
-### Fixes
+### New
 
-- **Fixed "permission denied" when writing.** A stale non-root helper could hold the socket and block the real root helper from starting, causing EACCES. The new helper now takes over the socket when it detects a stale non-root instance.
+- **Image sources.** A "Get image" entry in the image picker lists official download pages (Ubuntu, Debian, Fedora, Arch, and more) to grab a system image quickly.
+- **Multi-ISO boot drive (Ventoy).** A "Multi-ISO boot drive" button detects Ventoy drives and copies multiple images into the data partition. If the drive isn't Ventoy yet, it points to the official installer.
+- **Readable task history.** The history panel now lets you open a record to see the error detail and the full per-task log timeline.
+- **Auto-eject + boot guide.** After a successful write the drive is ejected automatically, and a step-by-step boot guide is shown.
 
 ## Downloads
 
-> Attach `Diter-2.0.5-win-x64-setup.exe`, `Diter-2.0.5.dmg`, `Diter-2.0.5-arm64.dmg`, `Diter-2.0.5-x86_64.AppImage` and `Diter-2.0.5-amd64.deb` to this release.
+> Attach `Diter-2.0.6-win-x64-setup.exe`, `Diter-2.0.6.dmg`, `Diter-2.0.6-arm64.dmg`, `Diter-2.0.6-x86_64.AppImage` and `Diter-2.0.6-amd64.deb` to this release.
 
 ## Notes
 
@@ -24,4 +26,4 @@ A reliability release fixing update downloads and the write-permission error. Di
 - **Linux**: `chmod +x` the AppImage, or install the deb. Writing requires root; a pkexec password prompt appears on the first write.
 
 by nocrashtodaytech
-2026/12/01
+2026/12/11

@@ -185,6 +185,9 @@ export interface DiterApi {
   unlockDevice(deviceId: string): Promise<{ ok: boolean; message?: string }>;
   assertWritable(p: { device: Device; imageSize: number; allowUnknownBus: boolean }): Promise<any>;
   reveal(path: string): Promise<void>;
+  readLog(path: string): Promise<{ ok: boolean; content?: string; error?: string }>;
+  detectVentoy(deviceId: string): Promise<{ isVentoy: boolean; dataDir?: string | null; error?: string }>;
+  copyToVentoy(payload: { deviceId: string; imagePaths: string[] }): Promise<{ copied: { name: string; bytes: number }[]; dataDir: string }>;
   openExternal(url: string): Promise<void>;
   markDonatePrompted(): Promise<void>;
   openDonate(): Promise<void>;
