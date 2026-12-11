@@ -78,9 +78,21 @@ function pickAsset(assets, platform, arch) {
     const dmgs = assets.filter((a) => /\.dmg$/i.test(a.name));
     if (!dmgs.length) return null;
     if (arch === 'arm64') {
-      return dmgs.find((a) => /arm64|aarch64/i.test(a.name)) || null;
+      // Apple Silicon：arm64 / aarch64，其次 universal
+      return (
+        dmgs.find((a) => /arm64|aarch64/i.test(a.name)) ||
+        dmgs.find((a) => /universal/i.test(a.name)) ||
+        null
+      );
     }
-    return dmgs.find((a) => /x64|x86_64|amd64/i.test(a.name) && !/arm64/i.test(a.name)) || dmgs[0];
+    // Intel x64：优先带 x64/x86_64/amd64 后缀的，否则取「无 arm64 标识」的 dmg。
+    // electron-builder 对 x64 dmg 默认不带架构后缀（如 Diter-2.0.5.dmg），
+    // 而 arm64 版本带 -arm64 后缀，因此「不含 arm64/aarch64」即可正确命中 x64 包。
+    return (
+      dmgs.find((a) => /x64|x86_64|amd64/i.test(a.name) && !/arm64|aarch64/i.test(a.name)) ||
+      dmgs.find((a) => !/arm64|aarch64/i.test(a.name)) ||
+      null
+    );
   }
 
   if (platform === 'win32') {

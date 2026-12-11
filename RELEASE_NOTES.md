@@ -1,8 +1,12 @@
-# Diter v2.0.6
+# Diter v2.0.7
 
-A usability release that improves update downloads, adds image discovery, a Ventoy multi-ISO mode, and a smoother post-write flow. Diter is a cross-platform bootable USB drive creator.
+A critical fix for the updater downloading the wrong macOS architecture. Diter is a cross-platform bootable USB drive creator.
 
 ## What's Changed
+
+### Fixes
+
+- **Fixed the updater downloading the wrong macOS package.** On Intel Macs, the updater could pick the Apple Silicon (arm64) build and leave the app unable to launch. It now correctly selects the Intel (x64) dmg, and falls back to "no package" instead of a wrong-architecture download.
 
 ### Updates
 
@@ -17,7 +21,7 @@ A usability release that improves update downloads, adds image discovery, a Vent
 
 ## Downloads
 
-> Attach `Diter-2.0.6-win-x64-setup.exe`, `Diter-2.0.6.dmg`, `Diter-2.0.6-arm64.dmg`, `Diter-2.0.6-x86_64.AppImage` and `Diter-2.0.6-amd64.deb` to this release.
+> Attach `Diter-2.0.7-win-x64-setup.exe`, `Diter-2.0.7.dmg`, `Diter-2.0.7-arm64.dmg`, `Diter-2.0.7-x86_64.AppImage` and `Diter-2.0.7-amd64.deb` to this release.
 
 ## Notes
 
