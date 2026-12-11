@@ -98,6 +98,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout (for release notes)
+        uses: actions/checkout@v4
+
       - name: Download all artifacts
         uses: actions/download-artifact@v4
 
@@ -110,4 +113,4 @@ jobs:
             Diter-macOS/*.dmg
             Diter-Linux/*.AppImage
             Diter-Linux/*.deb
-          generate_release_notes: true
+          body_path: RELEASE_NOTES.md
