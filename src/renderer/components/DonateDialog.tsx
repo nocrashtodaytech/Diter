@@ -2,6 +2,8 @@ import React from 'react';
 import { useI18n } from '../i18n';
 import { Heart } from './Icons';
 
+const GITHUB = 'https://github.com/nocrashtodaytech/Diter';
+
 export function DonateDialog({ onDonate, onClose }: { onDonate: () => void; onClose: () => void }) {
   const { t } = useI18n();
   return (
@@ -22,6 +24,17 @@ export function DonateDialog({ onDonate, onClose }: { onDonate: () => void; onCl
         <div className="modal-actions">
           <button className="btn ghost" onClick={onClose}>
             {t('donateLater')}
+          </button>
+          <button
+            className="btn ghost"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            onClick={() => {
+              if (window.diter) window.diter.openExternal(GITHUB);
+              else window.open(GITHUB, '_blank');
+            }}
+          >
+            <span style={{ color: '#f5b400', fontSize: 15, lineHeight: 1 }}>★</span>
+            {t('starDiter')}
           </button>
           <button className="btn primary" onClick={onDonate}>
             {t('donateBtn')}

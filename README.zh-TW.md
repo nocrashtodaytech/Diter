@@ -110,6 +110,10 @@ Electron 33 · React 18 · esbuild —— 純 Node 原生系統呼叫（無需�
 待補：把 `wimlib`/`ms-sys` 打包進安裝包；macOS 助手遷移到 `SMJobBless`；
 Windows 側磁碟區鎖定（`FSCTL_LOCK_VOLUME`）。
 
+## 支持
+
+如果 Diter 幫到了你，歡迎到 [GitHub 點個 ⭐ Star](https://github.com/nocrashtodaytech/Diter)，這對我們很重要！
+
 ## 授權條款
 
 [MIT](LICENSE)

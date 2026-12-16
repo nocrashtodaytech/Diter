@@ -224,6 +224,7 @@ const zh = {
   ventoyCopied: '镜像已复制完成',
   ventoyOpenSite: '打开 Ventoy 官网',
   ventoyNeedImages: '请先选择镜像',
+  starDiter: '在 GitHub 上给 Diter 点个 Star',
 };
 
 const zhTW: Record<keyof typeof zh, string> = {
@@ -426,6 +427,7 @@ const zhTW: Record<keyof typeof zh, string> = {
   ventoyCopied: '映像已複製完成',
   ventoyOpenSite: '開啟 Ventoy 官網',
   ventoyNeedImages: '請先選擇映像',
+  starDiter: '在 GitHub 上給 Diter 點個 Star',
 };
 
 const en: Record<keyof typeof zh, string> = {
@@ -628,6 +630,7 @@ const en: Record<keyof typeof zh, string> = {
   ventoyCopied: 'Images copied',
   ventoyOpenSite: 'Open Ventoy website',
   ventoyNeedImages: 'Select images first',
+  starDiter: 'Star Diter on GitHub',
 };
 
 const ko: Record<keyof typeof zh, string> = {
@@ -830,6 +833,7 @@ const ko: Record<keyof typeof zh, string> = {
   ventoyCopied: '이미지 복사 완료',
   ventoyOpenSite: 'Ventoy 웹사이트 열기',
   ventoyNeedImages: '먼저 이미지를 선택하세요',
+  starDiter: 'GitHub에서 Diter에 Star 주기',
 };
 
 const ru: Record<keyof typeof zh, string> = {
@@ -1032,6 +1036,7 @@ const ru: Record<keyof typeof zh, string> = {
   ventoyCopied: 'Образы скопированы',
   ventoyOpenSite: 'Открыть сайт Ventoy',
   ventoyNeedImages: 'Сначала выберите образы',
+  starDiter: 'Поставьте звезду Diter на GitHub',
 };
 
 const ar: Record<keyof typeof zh, string> = {
@@ -1234,6 +1239,7 @@ const ar: Record<keyof typeof zh, string> = {
   ventoyCopied: 'تم نسخ الصور',
   ventoyOpenSite: 'فتح موقع Ventoy',
   ventoyNeedImages: 'اختر الصور أولًا',
+  starDiter: 'امنح Diter نجمة على GitHub',
 };
 
 const dict: Record<Lang, Record<keyof typeof zh, string>> = { zh, 'zh-TW': zhTW, en, ko, ru, ar };

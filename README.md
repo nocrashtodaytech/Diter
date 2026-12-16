@@ -114,6 +114,10 @@ privilege helper, verification, multithreaded writes, disk tools, task history.
 Planned: bundle `wimlib`/`ms-sys` into the package; migrate the macOS helper to
 `SMJobBless`; Windows volume locking (`FSCTL_LOCK_VOLUME`).
 
+## Support
+
+If Diter helps you, please give it a ⭐ [star on GitHub](https://github.com/nocrashtodaytech/Diter) — it means a lot!
+
 ## License
 
 [MIT](LICENSE)

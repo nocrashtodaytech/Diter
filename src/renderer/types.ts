@@ -101,6 +101,7 @@ export interface BootInfo {
   language?: Lang;
   appearance?: Appearance;
   showDonate?: boolean;
+  winSize?: 'big' | 'mid' | 'mini';
 }
 
 export interface UpdateAsset {
@@ -206,6 +207,7 @@ export interface DiterApi {
   onOpenAbout(cb: () => void): () => void;
   onOpenUpdate(cb: () => void): () => void;
   onOpenHistory(cb: () => void): () => void;
+  onWinSize(cb: (s: 'big' | 'mid' | 'mini') => void): () => void;
   onUpdateProgress(cb: (p: UpdateProgress) => void): () => void;
   onUpdateAvailable(cb: (info: UpdateInfo) => void): () => void;
   onUpdateDone(cb: (r: { mode: string; message?: string }) => void): () => void;

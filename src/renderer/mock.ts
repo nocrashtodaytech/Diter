@@ -111,7 +111,7 @@ export function createMock(): DiterApi {
   return {
     isDesktop: false,
     async boot() {
-      return { version: '2.0.2', platform: 'darwin', arch: 'arm64', elevated: true, elevatedByArg: false, electron: 'preview', language: mockLang, appearance: 'system' as Appearance, showDonate: false };
+      return { version: '2.0.2', platform: 'darwin', arch: 'arm64', elevated: true, elevatedByArg: false, electron: 'preview', language: mockLang, appearance: 'system' as Appearance, showDonate: false, winSize: 'big' as 'big' };
     },
     async listDevices() {
       const list = devices();
@@ -274,6 +274,9 @@ export function createMock(): DiterApi {
     onOpenHistory(cb) {
       panelListeners.history.add(cb);
       return () => panelListeners.history.delete(cb);
+    },
+    onWinSize(cb) {
+      return () => {};
     },
     async getHistory() {
       return [];

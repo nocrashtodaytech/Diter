@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, isMock } from './api';
 import type { BootInfo, Device, ImageInfo, JobEvent } from './types';
-import { ImagePanel, Preflight } from './components/ImagePanel';
+import { ImagePanel, Preflight, fmtGB } from './components/ImagePanel';
 import { DeviceList } from './components/DeviceList';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ToolConfirmDialog } from './components/ToolConfirmDialog';
 import { DoneView, ErrorView, WritingView, type Progress } from './components/Session';
-import { Alert, Drive, Shield, X } from './components/Icons';
+import { Alert, Drive, Folder, Shield, X } from './components/Icons';
 import { useI18n, setLang as applyLang } from './i18n';
 import { About } from './components/About';
 import { Settings } from './components/Settings';
@@ -52,6 +52,7 @@ export default function App() {
   const [imageSourceOpen, setImageSourceOpen] = useState(false);
   const [ventoyOpen, setVentoyOpen] = useState(false);
   const [autoEjected, setAutoEjected] = useState(false);
+  const [winSize, setWinSizeState] = useState<'big' | 'mid' | 'mini'>('big');
   const [verify, setVerify] = useState(true);
   const [persistence, setPersistence] = useState(false);
   const [allowUnknown, setAllowUnknown] = useState(false);
@@ -79,6 +80,7 @@ export default function App() {
         if (b.language) applyLang(b.language);
         if (b.platform === 'darwin') document.body.classList.add('is-mac');
         if (b.showDonate) setDonateOpen(true);
+        if (b.winSize) setWinSizeState(b.winSize);
       })
       .catch(() => {});
   }, []);
@@ -96,12 +98,14 @@ export default function App() {
     const offU = api().onOpenUpdate(() => setUpdateOpen(true));
     const offH = api().onOpenHistory(() => setHistoryOpen(true));
     const offUA = api().onUpdateAvailable(() => setUpdateOpen(true));
+    const offW = api().onWinSize((s) => setWinSizeState(s));
     return () => {
       offS();
       offA();
       offU();
       offH();
       offUA();
+      offW();
     };
   }, []);
 
@@ -421,9 +425,11 @@ export default function App() {
           </div>
         </div>
 
-        <button className="btn ghost sm topbar-ventoy" onClick={() => setVentoyOpen(true)} title={t('ventoy')}>
-          {t('ventoy')}
-        </button>
+        {winSize === 'big' && (
+          <button className="btn ghost sm topbar-ventoy" onClick={() => setVentoyOpen(true)} title={t('ventoy')}>
+            {t('ventoy')}
+          </button>
+        )}
 
         <div className="topbar-spacer" />
 
@@ -455,7 +461,71 @@ export default function App() {
         )}
       </header>
 
-      {view === 'select' && (
+      {view === 'select' && winSize === 'mini' && (
+        <div className="mini-select">
+          <div className="mini-bar">
+            <button className="mini-field" onClick={pick} title={image?.fileName || ''}>
+              <Folder size={14} />
+              <span className="mini-field-text">{image ? image.fileName : t('selectImage')}</span>
+            </button>
+            <select
+              className="mini-field mini-device"
+              value={selectedId || ''}
+              onChange={(e) => setSelectedId(e.target.value || null)}
+            >
+              <option value="">{devices.length ? t('selectDevice') : t('noDisk')}</option>
+              {devices.filter((d) => d.selectable).map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} · {fmtGB(d.size)}
+                </option>
+              ))}
+            </select>
+            <button className="btn primary" disabled={!canStart} onClick={handleStart}>
+              {t('writeOp')}
+            </button>
+          </div>
+          {probeError && <div className="mini-error">{probeError}</div>}
+        </div>
+      )}
+
+      {view === 'select' && winSize === 'mid' && (
+        <div className="mid-select">
+          <button className="mid-card" onClick={pick}>
+            <span className="mid-step">1</span>
+            <div className="mid-card-body">
+              <div className="mid-card-title">{t('sectionImage')}</div>
+              <div className="mid-card-value">{image ? image.fileName : t('selectImage')}</div>
+            </div>
+          </button>
+          <div className="mid-card">
+            <span className="mid-step">2</span>
+            <div className="mid-card-body">
+              <div className="mid-card-title">{t('sectionDevice')}</div>
+              <select
+                className="mid-card-select"
+                value={selectedId || ''}
+                onChange={(e) => setSelectedId(e.target.value || null)}
+              >
+                <option value="">{devices.length ? t('selectDevice') : t('noDisk')}</option>
+                {devices.filter((d) => d.selectable).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} · {fmtGB(d.size)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <button className="mid-card mid-go" disabled={!canStart} onClick={handleStart}>
+            <span className="mid-step">3</span>
+            <div className="mid-card-body">
+              <div className="mid-card-title">{t('writeOp')}</div>
+            </div>
+          </button>
+          {probeError && <div className="mini-error">{probeError}</div>}
+        </div>
+      )}
+
+      {view === 'select' && winSize === 'big' && (
         <>
           <div className="content">
             <div className="col">

@@ -1,27 +1,27 @@
-# Diter v2.0.7
+# Diter v2.1.0
 
-A critical fix for the updater downloading the wrong macOS architecture. Diter is a cross-platform bootable USB drive creator.
+A major release that fixes disk writing on macOS, adds three window sizes (compact views), a richer menu bar, and a simpler interface. Diter is a cross-platform bootable USB drive creator.
 
 ## What's Changed
 
-### Fixes
+### Fixed (critical)
 
-- **Fixed the updater downloading the wrong macOS package.** On Intel Macs, the updater could pick the Apple Silicon (arm64) build and leave the app unable to launch. It now correctly selects the Intel (x64) dmg, and falls back to "no package" instead of a wrong-architecture download.
-
-### Updates
-
-- **Resumable download.** Update packages now download to a `.part` file with HTTP Range support — switching mirror servers continues from where it left off instead of restarting, and the file is size-checked before installing.
+- **Fixed "permission denied" and "drive damaged" errors when writing.** Raw device writes were being done with multiple threads opening the device concurrently, which conflicts with the exclusive-access requirement of raw disks and caused EACCES / EIO. All raw device writes (write / erase / backup / verify) now run single-threaded, like dd / Etcher / Rufus.
 
 ### New
 
-- **Image sources.** A "Get image" entry in the image picker lists official download pages (Ubuntu, Debian, Fedora, Arch, and more) to grab a system image quickly.
-- **Multi-ISO boot drive (Ventoy).** A "Multi-ISO boot drive" button detects Ventoy drives and copies multiple images into the data partition. If the drive isn't Ventoy yet, it points to the official installer.
-- **Readable task history.** The history panel now lets you open a record to see the error detail and the full per-task log timeline.
-- **Auto-eject + boot guide.** After a successful write the drive is ejected automatically, and a step-by-step boot guide is shown.
+- **Three window sizes.** The Window menu now switches between Big (full), Mid (Etcher-style three-step) and Mini (Win32DiskImager-style single bar) layouts.
+- **Edit menu.** Undo / redo / cut / copy / paste / select all.
+- **Feedback menu.** Report an issue directly to the GitHub issue tracker.
+- **Star the project.** A "star on GitHub" link was added to the About and donate dialogs.
+
+### Removed
+
+- The Help menu was removed (About / Check for Updates moved into the app and File menus).
 
 ## Downloads
 
-> Attach `Diter-2.0.7-win-x64-setup.exe`, `Diter-2.0.7.dmg`, `Diter-2.0.7-arm64.dmg`, `Diter-2.0.7-x86_64.AppImage` and `Diter-2.0.7-amd64.deb` to this release.
+> Attach `Diter-2.1.0-win-x64-setup.exe`, `Diter-2.1.0.dmg`, `Diter-2.1.0-arm64.dmg`, `Diter-2.1.0-x86_64.AppImage` and `Diter-2.1.0-amd64.deb` to this release.
 
 ## Notes
 
@@ -29,5 +29,7 @@ A critical fix for the updater downloading the wrong macOS architecture. Diter i
 - **Windows**: the build is unsigned. On SmartScreen, click **More info → Run anyway**.
 - **Linux**: `chmod +x` the AppImage, or install the deb. Writing requires root; a pkexec password prompt appears on the first write.
 
+If Diter helps you, please give it a ⭐ [star on GitHub](https://github.com/nocrashtodaytech/Diter)!
+
 by nocrashtodaytech
-2026/12/11
+2026/12/16

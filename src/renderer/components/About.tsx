@@ -4,6 +4,7 @@ import { Drive, Heart } from './Icons';
 
 const BILIBILI = 'https://space.bilibili.com/314146648';
 const DONATE_URL = 'https://afdian.com/order/create?user_id=8a2e6fc6768411f1ac655254001e7c00&remark=&affiliate_code=';
+const GITHUB = 'https://github.com/nocrashtodaytech/Diter';
 
 export function About({ version, onClose }: { version: string; onClose: () => void }) {
   const { t, lang } = useI18n();
@@ -43,9 +44,34 @@ export function About({ version, onClose }: { version: string; onClose: () => vo
               {BILIBILI}
             </a>
           </div>
+          <div className="about-row">
+            <span className="about-k">GitHub</span>
+            <a
+              className="about-link"
+              href={GITHUB}
+              onClick={(e) => {
+                e.preventDefault();
+                if (window.diter) window.diter.openExternal(GITHUB);
+                else window.open(GITHUB, '_blank');
+              }}
+            >
+              {GITHUB}
+            </a>
+          </div>
         </div>
 
         <div className="modal-actions">
+          <button
+            className="btn ghost"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            onClick={() => {
+              if (window.diter) window.diter.openExternal(GITHUB);
+              else window.open(GITHUB, '_blank');
+            }}
+          >
+            <span style={{ color: '#f5b400', fontSize: 15, lineHeight: 1 }}>★</span>
+            {t('starDiter')}
+          </button>
           <button
             className="btn ghost"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}

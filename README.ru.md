@@ -116,6 +116,10 @@ Electron 33 · React 18 · esbuild — только нативные систе�
 Планируется: встроить `wimlib`/`ms-sys` в пакет; перенести помощник macOS на
 `SMJobBless`; блокировка томов Windows (`FSCTL_LOCK_VOLUME`).
 
+## Поддержка
+
+Если Diter вам помог, поставьте ⭐ [звезду на GitHub](https://github.com/nocrashtodaytech/Diter)!
+
 ## Лицензия
 
 [MIT](LICENSE)

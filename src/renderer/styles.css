@@ -2117,4 +2117,135 @@ body.is-mac .panel {
   white-space: nowrap;
 }
 
+/* ------------------------------ 三档布局（Big / Mid / Mini） ------------------------------ */
+
+/* Mini：Win32DiskImager 式长条 */
+.mini-select {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+}
+.mini-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 620px;
+}
+.mini-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-3);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  min-width: 0;
+}
+.mini-field-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.mini-device {
+  flex: 0 0 200px;
+}
+.mini-error {
+  color: var(--danger);
+  font-size: 12px;
+  max-width: 620px;
+  text-align: center;
+}
+
+/* Mid：Etcher 式三步 */
+.mid-select {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 32px;
+  max-width: 540px;
+  margin: 0 auto;
+  width: 100%;
+  justify-content: center;
+}
+.mid-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-3);
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: border-color 0.15s;
+}
+.mid-card:hover {
+  border-color: var(--accent);
+}
+.mid-step {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+.mid-card-body {
+  flex: 1;
+  min-width: 0;
+}
+.mid-card-title {
+  font-size: 11px;
+  color: var(--faint);
+  margin-bottom: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.mid-card-value {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mid-card-select {
+  width: 100%;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-3);
+  color: var(--text);
+  font-size: 13px;
+  padding: 0 8px;
+}
+.mid-go {
+  justify-content: center;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.mid-go:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* ------------------------------ 下载镜像（已移除） ------------------------------ */

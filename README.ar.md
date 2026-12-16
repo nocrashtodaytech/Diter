@@ -115,6 +115,10 @@ Rust/Go أصلية تحتاج إلى ترجمة).
 مخطط له: تضمين `wimlib`/`ms-sys` في الحزمة؛ نقل مساعد macOS إلى `SMJobBless`؛
 قفل وحدات تخزين ويندوز (`FSCTL_LOCK_VOLUME`).
 
+## الدعم
+
+إذا ساعدك Diter، فامنحه ⭐ [نجمة على GitHub](https://github.com/nocrashtodaytech/Diter)!
+
 ## الترخيص
 
 [MIT](LICENSE)

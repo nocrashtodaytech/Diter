@@ -30,6 +30,12 @@ ipcRenderer.on('diter:update-progress', (_e, p) => {
   updateListeners.forEach((fn) => { try { fn(p); } catch {} });
 });
 
+// 窗口大小切换
+const winSizeListeners = new Set();
+ipcRenderer.on('diter:win-size', (_e, s) => {
+  winSizeListeners.forEach((fn) => { try { fn(s); } catch {} });
+});
+
 // 启动自动检查发现新版本
 const updateAvailableListeners = new Set();
 ipcRenderer.on('diter:update-available', (_e, info) => {
@@ -103,6 +109,10 @@ contextBridge.exposeInMainWorld('diter', {
   onOpenHistory: (cb) => {
     panelListeners.history.add(cb);
     return () => panelListeners.history.delete(cb);
+  },
+  onWinSize: (cb) => {
+    winSizeListeners.add(cb);
+    return () => winSizeListeners.delete(cb);
   },
   onUpdateProgress: (cb) => {
     updateListeners.add(cb);

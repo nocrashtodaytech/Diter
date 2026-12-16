@@ -56,11 +56,13 @@ async function detachPreMounted(m) {
 
 function createWindow() {
   const isMac = process.platform === 'darwin';
+  currentWinSize = getWinSize();
+  const sz = WIN_SIZES[currentWinSize] || WIN_SIZES.big;
   win = new BrowserWindow({
-    width: 1040,
-    height: 700,
-    minWidth: 860,
-    minHeight: 600,
+    width: sz.width,
+    height: sz.height,
+    minWidth: sz.minW,
+    minHeight: sz.minH,
   // macOS 毛玻璃：vibrancy('under-window') 让窗口透出桌面模糊。
   // 注意：transparent:true 会禁用 vibrancy（Electron 已知行为），所以这里不设 transparent，
   // 只用全透明 backgroundColor 让 vibrancy 层透出来。
@@ -158,9 +160,51 @@ const MENU = {
   quit: { zh: '退出', 'zh-TW': '退出', en: 'Exit', ko: '종료', ru: 'Выход', ar: 'خروج' },
   help: { zh: '帮助', 'zh-TW': '說明', en: 'Help', ko: '도움말', ru: 'Справка', ar: 'تعليمات' },
   history: { zh: '历史记录…', 'zh-TW': '歷史記錄…', en: 'History…', ko: '기록…', ru: 'История…', ar: 'السجل…' },
+  edit: { zh: '编辑', 'zh-TW': '編輯', en: 'Edit', ko: '편집', ru: 'Правка', ar: 'تحرير' },
+  undo: { zh: '撤销', 'zh-TW': '復原', en: 'Undo', ko: '실행 취소', ru: 'Отменить', ar: 'تراجع' },
+  redo: { zh: '重做', 'zh-TW': '重做', en: 'Redo', ko: '다시 실행', ru: 'Повторить', ar: 'إعادة' },
+  cut: { zh: '剪切', 'zh-TW': '剪下', en: 'Cut', ko: '잘라내기', ru: 'Вырезать', ar: 'قص' },
+  copy: { zh: '复制', 'zh-TW': '複製', en: 'Copy', ko: '복사', ru: 'Копировать', ar: 'نسخ' },
+  paste: { zh: '粘贴', 'zh-TW': '貼上', en: 'Paste', ko: '붙여넣기', ru: 'Вставить', ar: 'لصق' },
+  selectAll: { zh: '全选', 'zh-TW': '全選', en: 'Select All', ko: '모두 선택', ru: 'Выбрать всё', ar: 'تحديد الكل' },
+  window: { zh: '窗口', 'zh-TW': '視窗', en: 'Window', ko: '창', ru: 'Окно', ar: 'نافذة' },
+  sizeBig: { zh: '大窗口', 'zh-TW': '大視窗', en: 'Big Size', ko: '큰 창', ru: 'Большое окно', ar: 'نافذة كبيرة' },
+  sizeMid: { zh: '中等大小', 'zh-TW': '中等大小', en: 'Mid Size', ko: '중간 창', ru: 'Среднее окно', ar: 'نافذة متوسطة' },
+  sizeMini: { zh: '小窗口', 'zh-TW': '小視窗', en: 'Mini Size', ko: '작은 창', ru: 'Маленькое окно', ar: 'نافذة صغيرة' },
+  feedback: { zh: '反馈', 'zh-TW': '回饋', en: 'Feedback', ko: '피드백', ru: 'Обратная связь', ar: 'ملاحظات' },
+  reportIssue: { zh: '报告问题', 'zh-TW': '回報問題', en: 'Report an Issue', ko: '문제 보고', ru: 'Сообщить о проблеме', ar: 'الإبلاغ عن مشكلة' },
 };
 
 const M = (key, lang) => (MENU[key] && (MENU[key][lang] || MENU[key].en)) || key;
+
+/* ----------------------------- 窗口三档大小 ----------------------------- */
+// Big = 完整界面（默认），Mid = Etcher 式三步，Mini = Win32DiskImager 式长条
+const WIN_SIZES = {
+  big: { width: 1040, height: 700, minW: 860, minH: 600 },
+  mid: { width: 760, height: 540, minW: 640, minH: 460 },
+  mini: { width: 620, height: 220, minW: 520, minH: 180 },
+};
+
+let currentWinSize = 'big';
+
+function getWinSize() {
+  const c = loadConfig();
+  return WIN_SIZES[c.winSize] ? c.winSize : 'big';
+}
+
+function applyWinSize(s) {
+  if (!WIN_SIZES[s]) return;
+  currentWinSize = s;
+  saveConfig({ winSize: s });
+  const sz = WIN_SIZES[s];
+  if (win && !win.isDestroyed()) {
+    win.setMinimumSize(sz.minW, sz.minH);
+    win.setSize(sz.width, sz.height, true);
+    win.center();
+    win.webContents.send('diter:win-size', s);
+  }
+  buildMenu(loadLanguage());
+}
 
 /** 应用菜单：macOS 在系统菜单栏，Windows/Linux 在窗口顶部菜单栏 */
 function buildMenu(lang) {
@@ -169,6 +213,7 @@ function buildMenu(lang) {
   const openAbout = () => sendToWin('diter:open-about');
   const openUpdate = () => sendToWin('diter:open-update');
   const openHistory = () => sendToWin('diter:open-history');
+  const openFeedback = () => shell.openExternal('https://github.com/nocrashtodaytech/Diter/issues/new');
 
   const template = [
     ...(isMac
@@ -196,17 +241,39 @@ function buildMenu(lang) {
             submenu: [
               { label: M('settings', lang), accelerator: 'CmdOrCtrl+,', click: openSettings },
               { label: M('history', lang), click: openHistory },
+              { label: M('aboutDiter', lang), click: openAbout },
+              { label: M('checkUpdate', lang), click: openUpdate },
               { type: 'separator' },
               { role: 'quit', label: M('quit', lang) },
             ],
           },
         ]),
+    // 编辑菜单：撤销 / 剪切 / 复制 / 粘贴 / 全选
     {
-      label: M('help', lang),
+      label: M('edit', lang),
       submenu: [
-        { label: M('aboutDiter', lang), click: openAbout },
-        { label: M('checkUpdate', lang), click: openUpdate },
+        { role: 'undo', label: M('undo', lang) },
+        { role: 'redo', label: M('redo', lang) },
+        { type: 'separator' },
+        { role: 'cut', label: M('cut', lang) },
+        { role: 'copy', label: M('copy', lang) },
+        { role: 'paste', label: M('paste', lang) },
+        { role: 'selectAll', label: M('selectAll', lang) },
       ],
+    },
+    // 窗口菜单：三档大小
+    {
+      label: M('window', lang),
+      submenu: [
+        { label: M('sizeBig', lang), type: 'radio', checked: currentWinSize === 'big', click: () => applyWinSize('big') },
+        { label: M('sizeMid', lang), type: 'radio', checked: currentWinSize === 'mid', click: () => applyWinSize('mid') },
+        { label: M('sizeMini', lang), type: 'radio', checked: currentWinSize === 'mini', click: () => applyWinSize('mini') },
+      ],
+    },
+    // 反馈菜单：跳 GitHub issue
+    {
+      label: M('feedback', lang),
+      submenu: [{ label: M('reportIssue', lang), click: openFeedback }],
     },
   ];
 
@@ -373,6 +440,7 @@ ipcMain.handle('diter:boot', async () => ({
   language: loadLanguage(),
   appearance: loadAppearance(),
   showDonate: loadConfig().donatePromptedVersion !== pkg.version,
+  winSize: currentWinSize || getWinSize(),
 }));
 
 // 记录「当前版本已提示过捐助」——每个新版本只在首次启动时弹一次

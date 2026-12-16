@@ -50,11 +50,10 @@ function writeErr(e, written) {
 async function writeRaw(o) {
   const { sourcePath, targetNode, onProgress, signal } = o;
   const total = o.totalBytes || fs.statSync(sourcePath).size;
-  const threads = Math.max(1, Math.floor(o.threads || 1));
-  // 多线程：镜像足够大时才分段并行，否则退回单线程（避免小镜像的开销）
-  if (threads > 1 && total >= ALIGN * 2) {
-    return writeRawParallel({ sourcePath, targetNode, total, onProgress, signal, threads });
-  }
+  // raw 设备（/dev/rdisk、/dev/sdX、\\.\PhysicalDriveN）必须单线程顺序写：
+  // raw 设备要求独占访问，多 fd 并发 open 会 EBUSY/EACCES（macOS rdisk 尤甚），
+  // 且并发写会破坏块对齐、导致 EIO。dd / Etcher / Rufus 均为单线程。
+  // 因此这里忽略 threads，始终走单线程顺序写。
   const src = await fsp.open(sourcePath, 'r');
   let dst;
   try {
@@ -321,7 +320,7 @@ async function verifyRaw({ sourcePath, targetNode, totalBytes, signal, onProgres
     }),
     hashPathParallel(targetNode, total, {
       signal,
-      threads: n,
+      threads: 1, // 设备回读必须单线程（raw 设备独占访问，多 fd 并发 open 会 EACCES/EBUSY）
       onProgress: (r) => {
         devRead = r;
         report();
@@ -337,16 +336,10 @@ async function verifyRaw({ sourcePath, targetNode, totalBytes, signal, onProgres
 
 async function eraseRaw({ targetNode, totalBytes, signal, onProgress, threads = 1, random = false }) {
   const total = totalBytes;
-  const n = Math.max(1, Math.floor(threads || 1));
+  // raw 设备独占访问：单线程顺序写（同 writeRaw 理由，忽略 threads）
   const aligned = Math.ceil(total / ALIGN) * ALIGN;
-  const segLen = Math.max(ALIGN, Math.ceil(aligned / n / ALIGN) * ALIGN);
-  const segments = [];
-  for (let start = 0; start < aligned; start += segLen) {
-    segments.push({ start, end: Math.min(aligned, start + segLen) });
-  }
-
-  // 覆盖数据：写零用一个零块；写随机则用随机块循环填充
   const fillBuf = random ? crypto.randomBytes(PAR_CHUNK) : Buffer.alloc(PAR_CHUNK);
+  const dst = await fsp.open(targetNode, 'r+');
 
   const meter = new RateMeter(8000);
   const started = Date.now();
@@ -359,37 +352,31 @@ async function eraseRaw({ targetNode, totalBytes, signal, onProgress, threads = 
     lastEmit = now;
     const speed = meter.push(written, now);
     const eta = meter.eta(Math.max(0, total - written), now);
-    onProgress?.({ bytesWritten: written, totalBytes: total, speed, eta, elapsed: (now - started) / 1000 });
-  };
-
-  const worker = async (seg) => {
-    const dst = await fsp.open(targetNode, 'r+');
-    try {
-      let pos = seg.start;
-      while (pos < seg.end) {
-        if (signal?.aborted) throw Object.assign(new Error(t('msgCancelled')), { code: 'CANCELLED' });
-        const want = Math.min(PAR_CHUNK, seg.end - pos);
-        let off = 0;
-        while (off < want) {
-          const { bytesWritten: bw } = await dst.write(fillBuf, 0, want - off, pos + off);
-          if (bw <= 0) throw Object.assign(new Error(t('msgDeviceDisconnected')), { code: 'EIO' });
-          off += bw;
-        }
-        written += want;
-        pos += want;
-        emit(false);
-      }
-    } finally {
-      await dst.close().catch(() => {});
-    }
+    onProgress?.({ bytesWritten: Math.min(written, total), totalBytes: total, speed, eta, elapsed: (now - started) / 1000 });
   };
 
   try {
-    await Promise.all(segments.map((s) => worker(s)));
+    let pos = 0;
+    while (pos < aligned) {
+      if (signal?.aborted) throw Object.assign(new Error(t('msgCancelled')), { code: 'CANCELLED' });
+      const want = Math.min(PAR_CHUNK, aligned - pos);
+      let off = 0;
+      while (off < want) {
+        const { bytesWritten: bw } = await dst.write(fillBuf, 0, want - off);
+        if (bw <= 0) throw Object.assign(new Error(t('msgDeviceDisconnected')), { code: 'EIO' });
+        off += bw;
+      }
+      written += want;
+      pos += want;
+      emit(false);
+    }
+    await dst.sync();
     emit(true);
-    return { bytesWritten: written, elapsedSec: (Date.now() - started) / 1000 };
+    return { bytesWritten: total, elapsedSec: (Date.now() - started) / 1000 };
   } catch (e) {
     throw writeErr(e, written);
+  } finally {
+    await dst.close().catch(() => {});
   }
 }
 
@@ -399,13 +386,9 @@ async function eraseRaw({ targetNode, totalBytes, signal, onProgress, threads = 
 
 async function backupRaw({ sourceNode, targetPath, totalBytes, signal, onProgress, threads = 1 }) {
   const total = totalBytes;
-  const n = Math.max(1, Math.floor(threads || 1));
-  const aligned = Math.ceil(total / ALIGN) * ALIGN;
-  const segLen = Math.max(ALIGN, Math.ceil(aligned / n / ALIGN) * ALIGN);
-  const segments = [];
-  for (let start = 0; start < aligned; start += segLen) {
-    segments.push({ start, end: Math.min(aligned, start + segLen) });
-  }
+  // raw 设备独占访问：单线程顺序读（同 writeRaw 理由，忽略 threads）
+  const src = await fsp.open(sourceNode, 'r');
+  const dst = await fsp.open(targetPath, 'r+');
 
   const meter = new RateMeter(8000);
   const started = Date.now();
@@ -421,42 +404,31 @@ async function backupRaw({ sourceNode, targetPath, totalBytes, signal, onProgres
     onProgress?.({ bytesWritten: written, totalBytes: total, speed, eta, elapsed: (now - started) / 1000 });
   };
 
-  const worker = async (seg) => {
-    const src = await fsp.open(sourceNode, 'r');
-    const dst = await fsp.open(targetPath, 'r+');
-    try {
-      const buf = Buffer.allocUnsafe(PAR_CHUNK);
-      let pos = seg.start;
-      while (pos < seg.end) {
-        if (signal?.aborted) throw Object.assign(new Error(t('msgCancelled')), { code: 'CANCELLED' });
-        const want = Math.min(PAR_CHUNK, seg.end - pos);
-        // 只读真实数据，不读末尾对齐补零区
-        const upTo = Math.min(want, Math.max(0, total - pos));
-        if (upTo <= 0) break;
-        const { bytesRead } = await src.read(buf, 0, upTo, pos);
-        if (bytesRead <= 0) break;
-        let off = 0;
-        while (off < bytesRead) {
-          const { bytesWritten: bw } = await dst.write(buf, off, bytesRead - off, pos + off);
-          if (bw <= 0) throw Object.assign(new Error(t('msgDeviceDisconnected')), { code: 'EIO' });
-          off += bw;
-        }
-        written += bytesRead;
-        pos += bytesRead;
-        emit(false);
-      }
-    } finally {
-      await dst.close().catch(() => {});
-      await src.close().catch(() => {});
-    }
-  };
-
   try {
-    await Promise.all(segments.map((s) => worker(s)));
+    const buf = Buffer.allocUnsafe(PAR_CHUNK);
+    let pos = 0;
+    while (pos < total) {
+      if (signal?.aborted) throw Object.assign(new Error(t('msgCancelled')), { code: 'CANCELLED' });
+      const want = Math.min(PAR_CHUNK, total - pos);
+      const { bytesRead } = await src.read(buf, 0, want, pos);
+      if (bytesRead <= 0) break;
+      let off = 0;
+      while (off < bytesRead) {
+        const { bytesWritten: bw } = await dst.write(buf, off, bytesRead - off, pos + off);
+        if (bw <= 0) throw Object.assign(new Error(t('msgDeviceDisconnected')), { code: 'EIO' });
+        off += bw;
+      }
+      written += bytesRead;
+      pos += bytesRead;
+      emit(false);
+    }
     emit(true);
     return { bytesWritten: written, elapsedSec: (Date.now() - started) / 1000 };
   } catch (e) {
     throw writeErr(e, written);
+  } finally {
+    await dst.close().catch(() => {});
+    await src.close().catch(() => {});
   }
 }
 

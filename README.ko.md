@@ -112,6 +112,10 @@ Electron 33 · React 18 · esbuild — 순수 Node 시스템 호출 (컴파일�
 예정: `wimlib`/`ms-sys` 번들화; macOS 헬퍼를 `SMJobBless`로 마이그레이션;
 Windows 볼륨 잠금(`FSCTL_LOCK_VOLUME`).
 
+## 지원
+
+Diter가 도움이 되었다면 [GitHub에서 ⭐ Star](https://github.com/nocrashtodaytech/Diter)를 눌러주세요!
+
 ## 라이선스
 
 [MIT](LICENSE)
