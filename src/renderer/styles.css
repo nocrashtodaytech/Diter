@@ -919,24 +919,25 @@ body.is-mac .panel {
   inset: 0;
   background: rgba(30, 34, 40, 0.16);
   backdrop-filter: blur(10px);
-  display: flex;
   z-index: 50;
   animation: fade 0.16s ease-out;
   padding: 24px;
-  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 .modal {
   width: 100%;
   max-width: 430px;
+  max-height: 100%;
+  overflow-y: auto;
   background: rgba(255, 255, 255, 0.58);
   backdrop-filter: blur(36px) saturate(1.8);
   border-radius: 24px;
   box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
   padding: 22px;
   animation: pop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-  /* 居中；窗口过矮时 margin auto 自动回落顶部对齐，由 .overlay 滚动 */
-  margin: auto;
-  flex-shrink: 0;
 }
 .overlay::-webkit-scrollbar {
   width: 8px;
@@ -1020,6 +1021,11 @@ body.is-mac .panel {
   display: flex;
   gap: 9px;
   margin-top: 18px;
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 2px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(20px) saturate(1.6);
 }
 .modal-actions .btn {
   flex: 1;
@@ -1858,6 +1864,9 @@ body.is-mac .panel {
   .modal {
     background: rgba(34, 34, 40, 0.92);
     box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .modal-actions {
+    background: rgba(34, 34, 40, 0.92);
   }
   .overlay::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.22);

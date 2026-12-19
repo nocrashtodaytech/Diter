@@ -296,28 +296,25 @@ export function DoneView({
 export function ErrorView({
   error,
   onBack,
-  device,
   label,
 }: {
   error: { code: string; message: string; detail?: string };
   onBack: () => void;
-  device?: Device | null;
   label?: string;
 }) {
   const { t } = useI18n();
+  // 失败原因必须醒目，避免被笼统的「设备可能已损坏」之类文案掩盖
+  const msg = error?.message || error?.code || t('writeFailed');
   return (
     <div className="result">
       <div className="result-orb err">
         <Alert size={34} style={{ color: 'var(--danger)' }} />
       </div>
       <h2>{label || t('writeFailed')}</h2>
-      <p>{error.message}</p>
-      {device && (
-        <p style={{ color: 'var(--faint)', fontSize: 11.5 }}>
-          {t('incomplete', { name: device.name, node: device.node })}
-        </p>
-      )}
-      {error.detail && (
+      <p style={{ color: 'var(--danger)', fontWeight: 600, maxWidth: 460, lineHeight: 1.55, marginTop: 8 }}>
+        {msg}
+      </p>
+      {error?.detail && (
         <pre
           className="logstrip"
           style={{ maxWidth: 520, width: '100%', textAlign: 'left', maxHeight: 130, overflow: 'auto' }}

@@ -681,7 +681,6 @@ export default function App() {
       {view === 'error' && (
         <ErrorView
           error={error}
-          device={mode === 'write' ? selected : toolDevice}
           onBack={reset}
           label={mode === 'write' ? undefined : t('opFailed')}
         />

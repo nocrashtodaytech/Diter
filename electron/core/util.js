@@ -98,6 +98,26 @@ async function waitMountPoint(deviceId, { timeoutMs = 30000 } = {}) {
   throw new Error('格式化完成，但系统未能挂载 U 盘分区，请拔插 U 盘后重试');
 }
 
+/**
+ * macOS：强制卸载整盘，失败自动重试。
+ * macOS 在 unmountDisk 之后常被 Spotlight/Finder 短暂重新挂载，
+ * 若带着挂载态去打开 /dev/rdiskN 会 EBUSY/EIO 导致写盘失败。
+ * 非 macOS 平台直接返回 ok（由各自引擎自行处理）。
+ */
+async function unmountDisk(deviceId, { retries = 3, intervalMs = 1500 } = {}) {
+  if (process.platform !== 'darwin') {
+    return { ok: true, code: 0, stdout: '', stderr: '' };
+  }
+  let last = { ok: false, code: -1, stdout: '', stderr: '' };
+  for (let i = 0; i < retries; i++) {
+    const r = await run('diskutil', ['unmountDisk', 'force', deviceId], { timeout: 60000 });
+    if (r.ok) return r;
+    last = r;
+    await new Promise((res) => setTimeout(res, intervalMs));
+  }
+  return last;
+}
+
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 /** 速率测量：用 EMA（指数移动平均）平滑瞬时速率，并给出稳定的 ETA。
@@ -194,4 +214,4 @@ function throttle(fn, ms = 100) {
   };
 }
 
-module.exports = { run, human, humanRate, humanDuration, clamp, RateMeter, throttle, mountPointOf, waitMountPoint };
+module.exports = { run, human, humanRate, humanDuration, clamp, RateMeter, throttle, mountPointOf, waitMountPoint, unmountDisk };

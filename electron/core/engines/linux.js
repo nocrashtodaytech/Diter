@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { run } = require('../util');
+const { run, unmountDisk } = require('../util');
 const { spawnStep } = require('./spawn');
 const raw = require('./raw');
 const { t } = require('../i18n');
@@ -47,9 +47,12 @@ async function write(ctx) {
   emit({ phase: t('phasePrepare'), message: t('msgUnmounting'), pct: 0.01 });
   if (isMac) {
     // macOS：写盘前必须用 diskutil 强制卸载，否则 /dev/rdiskN 会因 EBUSY 打开/写入失败
-    const u = await run('diskutil', ['unmountDisk', 'force', device.id], { timeout: 60000 });
+    const u = await unmountDisk(device.id);
     if (!u.ok) {
-      emit({ message: t('msgUnmountHint', { msg: (u.stderr || '').trim().slice(-160) || t('errBusy') }) });
+      const err = new Error(t('errBusy'));
+      err.code = 'EBUSY';
+      err.stderr = u.stderr || '';
+      throw err;
     }
   } else if (!isWin) {
     await run('sh', [

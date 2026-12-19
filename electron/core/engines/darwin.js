@@ -12,7 +12,7 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { run, waitMountPoint } = require('../util');
+const { run, waitMountPoint, unmountDisk } = require('../util');
 const { spawnStep, pctFrom } = require('./spawn');
 const raw = require('./raw');
 const { t } = require('../i18n');
@@ -181,7 +181,15 @@ async function write(ctx) {
 
   /* ---------------- C. raw ---------------- */
   emit({ phase: t('phasePrepare'), message: t('msgUnmounting'), pct: 0.01 });
-  await run('diskutil', ['unmountDisk', 'force', device.id], { timeout: 60000 });
+  {
+    const u = await unmountDisk(device.id);
+    if (!u.ok) {
+      const err = new Error(t('errBusy'));
+      err.code = 'EBUSY';
+      err.stderr = u.stderr || '';
+      throw err;
+    }
+  }
 
   const total = imageInfo?.size || fs.statSync(imagePath).size;
   const res = await raw.writeRaw({
