@@ -189,7 +189,7 @@ export function Update({ onClose, onHide }: { onClose: () => void; onHide: () =>
               {info.notes && (
                 <div className="update-notes">
                   <div className="update-notes-title">{t('updateNotes')}</div>
-                  <div className="update-notes-body">{plainNotes(info.notes).slice(0, 1200)}</div>
+                  <div className="update-notes-body">{plainNotes(info.notes)}</div>
                 </div>
               )}
               <div className="update-asset">
