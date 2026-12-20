@@ -1,18 +1,17 @@
-# Diter v2.1.2
+# Diter v2.1.3
 
-A patch release that fixes the About/Donate dialogs in the Mini window, makes write failures readable, and hardens the pre-write unmount on macOS. Diter is a cross-platform bootable USB drive creator.
+A patch release that cleans up the About and Donate dialogs in the Mini window. Diter is a cross-platform bootable USB drive creator.
 
 ## What's Changed
 
 ### Fixed
 
-- **Dialog buttons are now always visible in the Mini window.** The About and Donate dialogs previously clipped their action buttons below the window edge in the Mini size. Dialogs now cap their height to the window, scroll their content, and pin the action buttons to the bottom, so "support", "star on GitHub" and "close" stay visible and clickable.
-- **Write errors are no longer hidden behind a misleading message.** The generic "device may be in an incomplete state" note (which appeared after every failure and implied the drive was damaged) was removed. The actual failure reason is now shown prominently, with actionable guidance.
-- **More reliable unmount before writing on macOS.** The forced disk unmount now retries and aborts the write with a clear "device busy" message if the drive is still in use, instead of continuing into a raw-device write that failed with EBUSY / EIO.
+- **Removed the boxy white band around dialog buttons.** In the Mini window, the About and Donate dialogs previously showed a visible frosted band behind the action buttons that looked like an unwanted frame. That background is gone, and the buttons now sit cleanly on the dialog.
+- **Dialogs fit the Mini window without scrolling.** In short windows, the About and Donate dialogs now hide their secondary text (description and author/links), so the icon, name, version and buttons all fit on screen with no scrolling and no clipping.
 
 ## Downloads
 
-> Attach `Diter-2.1.2-win-x64-setup.exe`, `Diter-2.1.2.dmg`, `Diter-2.1.2-arm64.dmg`, `Diter-2.1.2-x86_64.AppImage` and `Diter-2.1.2-amd64.deb` to this release.
+> Attach `Diter-2.1.3-win-x64-setup.exe`, `Diter-2.1.3.dmg`, `Diter-2.1.3-arm64.dmg`, `Diter-2.1.3-x86_64.AppImage` and `Diter-2.1.3-amd64.deb` to this release.
 
 ## Notes
 
@@ -23,4 +22,4 @@ A patch release that fixes the About/Donate dialogs in the Mini window, makes wr
 If Diter helps you, please give it a ⭐ [star on GitHub](https://github.com/nocrashtodaytech/Diter)!
 
 by nocrashtodaytech
-2026/12/19
+2026/12/20

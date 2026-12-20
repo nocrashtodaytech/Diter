@@ -1023,13 +1023,19 @@ body.is-mac .panel {
   margin-top: 18px;
   position: sticky;
   bottom: 0;
-  padding: 10px 0 2px;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(20px) saturate(1.6);
 }
 .modal-actions .btn {
   flex: 1;
   height: 42px;
+}
+
+/* 矮窗口（Mini 档）：精简 About/Donate 弹窗，隐藏描述与元信息，
+   让弹窗整体塞进窗口、按钮始终可见，避免滚动与 sticky 造成的遮挡/边框 */
+@media (max-height: 380px) {
+  .about-modal .about-desc,
+  .about-modal .about-meta {
+    display: none;
+  }
 }
 
 /* ------------------------------ 关于 ------------------------------ */
@@ -1864,9 +1870,6 @@ body.is-mac .panel {
   .modal {
     background: rgba(34, 34, 40, 0.92);
     box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  }
-  .modal-actions {
-    background: rgba(34, 34, 40, 0.92);
   }
   .overlay::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.22);
