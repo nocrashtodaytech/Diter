@@ -2,6 +2,7 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, nativeTheme, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 const devices = require('./core/devices');
 const safety = require('./core/safety');
@@ -12,7 +13,7 @@ const helperServer = require('./core/helper-server');
 const helper = require('./core/helper-client');
 const updater = require('./core/updater');
 const ventoy = require('./core/ventoy');
-const { run } = require('./core/util');
+const { run, human } = require('./core/util');
 const { setLang } = require('./core/i18n');
 const pkg = require('../package.json');
 
@@ -309,6 +310,46 @@ function logLine(e) {
   }
 }
 
+/** 生成诊断日志头：时间、应用/系统版本、CPU/内存、镜像、设备、引擎、选项，
+ *  让用户在写入失败时能据此判断「是镜像的问题还是 U 盘的问题」，也可直接发给开发者定位。 */
+function buildLogHeader(meta) {
+  const L = [];
+  L.push('========== Diter 诊断日志 ==========');
+  L.push(`时间: ${new Date().toString()}`);
+  L.push(`应用版本: ${pkg.version} (Electron ${process.versions.electron})`);
+  L.push(`系统: ${os.type()} ${os.release()} · ${process.platform}/${process.arch}${os.version ? ' · ' + os.version() : ''}`);
+  try {
+    const cpus = os.cpus();
+    if (cpus.length) L.push(`CPU: ${cpus.length} 核${cpus[0] && cpus[0].model ? ' · ' + cpus[0].model.trim() : ''}`);
+    L.push(`内存: ${Math.round(os.totalmem() / 1024 / 1024 / 1024)} GB`);
+  } catch {}
+  if (meta?.imagePath || meta?.imageInfo) {
+    const img = meta.imageInfo || {};
+    const name = img.fileName || (meta.imagePath ? path.basename(meta.imagePath) : '');
+    const osLabel = img.target?.osLabel ? `${img.target.osLabel}${img.target.version ? ' ' + img.target.version : ''}` : '';
+    L.push(`镜像: ${name}${osLabel ? ' (' + osLabel + ')' : ''}`);
+    if (meta.imagePath) L.push(`  路径: ${meta.imagePath}`);
+    if (img.size) L.push(`  大小: ${human(img.size)}`);
+    if (img.kind) L.push(`  类型: ${img.kind}`);
+    if (img.target?.archLabel) L.push(`  架构: ${img.target.archLabel}`);
+  }
+  if (meta?.device) {
+    const d = meta.device;
+    L.push(`目标设备: ${d.name || ''} (${d.id || ''})`);
+    L.push(`  节点: ${d.node || ''} · 容量: ${d.size ? human(d.size) : '?'} · 总线: ${d.bus || '?'} · 可移动: ${d.removable ? '是' : '否'}`);
+    if (d.partitionScheme) L.push(`  分区表: ${d.partitionScheme}`);
+    if (d.serial) L.push(`  序列号: ${d.serial}`);
+  }
+  if (meta?.targetPath) L.push(`输出文件: ${meta.targetPath}`);
+  if (meta?.engine) L.push(`引擎: ${meta.engine}`);
+  if (meta?.options) {
+    const o = meta.options;
+    L.push(`选项: 校验=${o.verify ? '是' : '否'} 持久化=${o.persistence ? '是' : '否'} 线程=${o.threads ?? 'auto'}${o.allowUnknownBus ? ' 允许未知总线' : ''}${o.method ? ' 方式=' + o.method : ''}`);
+  }
+  L.push('====================================');
+  return L;
+}
+
 function typeFromResult(e) {
   const m = e?.result?.mode;
   if (m === 'erase') return 'erase';
@@ -348,8 +389,13 @@ function onAnyEvent(e) {
       rec = { lines: [] };
       jobLogs.set(e.jobId, rec);
     }
-    const line = logLine(e);
-    if (line) rec.lines.push(line);
+    if (e.kind === 'meta') {
+      // 诊断日志头：unshift 保证始终位于日志最前
+      rec.lines.unshift(...buildLogHeader(e.meta));
+    } else {
+      const line = logLine(e);
+      if (line) rec.lines.push(line);
+    }
     if (e.kind === 'done' || e.kind === 'error' || e.kind === 'cancelled') {
       saveHistory(e, rec);
       jobLogs.delete(e.jobId);
@@ -683,8 +729,21 @@ ipcMain.handle('diter:assert-writable', async (_e, { device, imageSize, allowUnk
     return { ok: false, message: e.message, verdict: e.verdict };
   }
 });
-ipcMain.handle('diter:reveal', async (_e, p) => shell.showItemInFolder(p));
+// 查看/导出诊断日志需要管理员授权（日志含设备序列号、镜像路径、系统信息等隐私）
+let logAccessGranted = false;
+ipcMain.handle('diter:authorize-log-access', async () => {
+  const ok = process.platform === 'win32' ? await ensureHelper() : await elevation.authenticate();
+  if (ok) logAccessGranted = true;
+  return { ok, message: ok ? '' : (process.platform === 'win32' ? '需要管理员授权才能查看日志' : '需要系统密码授权才能查看日志') };
+});
+
+ipcMain.handle('diter:reveal', async (_e, p) => {
+  if (!logAccessGranted) return { needAuth: true };
+  shell.showItemInFolder(p);
+  return { needAuth: false };
+});
 ipcMain.handle('diter:read-log', async (_e, p) => {
+  if (!logAccessGranted) return { ok: false, needAuth: true };
   try {
     const content = fs.readFileSync(p, 'utf8');
     return { ok: true, content: content.slice(-20000) };

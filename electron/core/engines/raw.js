@@ -37,7 +37,8 @@ function writeErr(e, written) {
   };
   const key = e.code ? keyMap[e.code] : null;
   if (key) {
-    e.message = t(key);
+    // 保留原始 errno 码与写入偏移，便于定位（而非笼统的「U 盘损坏」）
+    e.message = t('msgWriteFailedAt', { mb: Math.floor(written / 1048576), code: e.code, msg: t(key) });
   } else if (e.code && (!e.message || /^[A-Z]+:/.test(e.message))) {
     e.message = t('msgWriteFailedAt', { mb: Math.floor(written / 1048576), code: e.code, msg: e.message || 'Unknown error' });
   }

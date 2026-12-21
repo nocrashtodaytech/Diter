@@ -185,8 +185,9 @@ export interface DiterApi {
   requestElevation(): Promise<{ ok: boolean; message?: string }>;
   unlockDevice(deviceId: string): Promise<{ ok: boolean; message?: string }>;
   assertWritable(p: { device: Device; imageSize: number; allowUnknownBus: boolean }): Promise<any>;
-  reveal(path: string): Promise<void>;
-  readLog(path: string): Promise<{ ok: boolean; content?: string; error?: string }>;
+  reveal(path: string): Promise<{ needAuth?: boolean } | void>;
+  readLog(path: string): Promise<{ ok: boolean; content?: string; error?: string; needAuth?: boolean }>;
+  authorizeLogAccess(): Promise<{ ok: boolean; message?: string }>;
   detectVentoy(deviceId: string): Promise<{ isVentoy: boolean; dataDir?: string | null; error?: string }>;
   copyToVentoy(payload: { deviceId: string; imagePaths: string[] }): Promise<{ copied: { name: string; bytes: number }[]; dataDir: string }>;
   openExternal(url: string): Promise<void>;

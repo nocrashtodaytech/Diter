@@ -85,6 +85,9 @@ async function start({ imagePath, imageInfo, device, options = {}, emit, preMoun
       }
       if (pick.warn) send({ kind: 'log', message: pick.warn });
 
+      /* 诊断日志头：记录镜像 / 设备 / 选项等上下文，失败时据此定位（镜像问题还是 U 盘问题） */
+      send({ kind: 'meta', meta: { mode: 'write', engine: pick.label, imagePath, imageInfo, device: { ...device, ...fresh }, options } });
+
       send({ kind: 'phase', phase: t('phasePrepare'), pct: 0.01, message: pick.label });
 
       /* ---------- 2. 执行引擎 ---------- */
@@ -191,6 +194,8 @@ async function erase({ device, options = {}, emit }) {
       const fresh = await safety.revalidate(mod, device.id, device);
       safety.assertWritable(fresh, 0, options);
 
+      send({ kind: 'meta', meta: { mode: 'erase', device: { ...device, ...fresh }, options } });
+
       const targetNode = process.platform === 'darwin' ? `/dev/r${device.id}` : device.rawNode;
       // 先卸载：磁盘挂载态下打开原始设备会 EPERM/EBUSY
       try {
@@ -254,6 +259,8 @@ async function backup({ device, targetPath, options = {}, emit }) {
       const mod = devices.impl();
       const fresh = await safety.revalidate(mod, device.id, device);
       safety.assertWritable(fresh, 0, options);
+
+      send({ kind: 'meta', meta: { mode: 'backup', device: { ...device, ...fresh }, options, targetPath } });
 
       const sourceNode = process.platform === 'darwin' ? `/dev/r${device.id}` : device.rawNode;
       // 先卸载：磁盘挂载态下打开原始设备会 EPERM/EBUSY

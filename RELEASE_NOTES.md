@@ -1,16 +1,21 @@
-# Diter v2.1.31
+# Diter v2.1.4
 
-A patch release that fixes the update notes being truncated in the Check for Updates dialog. Diter is a cross-platform bootable USB drive creator.
+A patch release that makes write failures diagnosable and protects log access. Diter is a cross-platform bootable USB drive creator.
 
 ## What's Changed
 
+### Added
+
+- **Rich diagnostic log header.** Every task log now starts with a header recording the timestamp, app version, Electron version, OS version, CPU and memory, the target device (model, capacity, bus, serial, partition scheme), the image (path, size, type, architecture), the engine, and the options. When a write fails you can now tell at a glance whether it is the image or the drive at fault — or send the log to the developer for exact diagnosis.
+- **Password-gated log access.** Viewing or revealing a log now requires administrator authorization (the system password prompt), because logs contain the device serial, image path and system information.
+
 ### Fixed
 
-- **Update notes now show in full.** When an update was found, the release notes in the Check for Updates dialog were cut off and could not be read in full. The full notes are now shown and scroll within the dialog.
+- **Write errors now report the real errno and offset.** Instead of a generic "the drive may be damaged" or "the image may be broken", failures now show the exact error code and how many MB were written, e.g. "Failed after writing 1234 MB (EIO): ...", so the cause can be located precisely.
 
 ## Downloads
 
-> Attach `Diter-2.1.31-win-x64-setup.exe`, `Diter-2.1.31.dmg`, `Diter-2.1.31-arm64.dmg`, `Diter-2.1.31-x86_64.AppImage` and `Diter-2.1.31-amd64.deb` to this release.
+> Attach `Diter-2.1.4-win-x64-setup.exe`, `Diter-2.1.4.dmg`, `Diter-2.1.4-arm64.dmg`, `Diter-2.1.4-x86_64.AppImage` and `Diter-2.1.4-amd64.deb` to this release.
 
 ## Notes
 
@@ -21,4 +26,4 @@ A patch release that fixes the update notes being truncated in the Check for Upd
 If Diter helps you, please give it a ⭐ [star on GitHub](https://github.com/nocrashtodaytech/Diter)!
 
 by nocrashtodaytech
-2026/12/20
+2026/12/21

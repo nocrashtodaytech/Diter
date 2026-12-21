@@ -109,4 +109,23 @@ function quote(s) {
   return `'${String(s).replace(/'/g, "'\\''")}'`;
 }
 
-module.exports = { isElevated, relaunchElevated, isHelper, lastElevationError };
+/** 一次性密码验证：仅验证当前用户能否提权（用于查看/导出诊断日志等敏感操作前的授权），
+ *  不启动常驻助手。macOS 用 osascript 一次性提权、Linux 用 pkexec，成功后立即退出。 */
+async function authenticate() {
+  if (process.platform === 'darwin') {
+    return new Promise((resolve) => {
+      const child = spawn('osascript', ['-e', 'do shell script "echo diter-authorized" with administrator privileges'], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let out = '';
+      child.stdout.on('data', (d) => (out += d.toString()));
+      child.on('error', () => resolve(false));
+      child.on('exit', (code) => resolve(code === 0 && /diter-authorized/.test(out)));
+    });
+  }
+  if (process.platform === 'linux') {
+    const r = await run('pkexec', ['sh', '-c', 'echo diter-authorized']);
+    return r.ok && /diter-authorized/.test(r.stdout);
+  }
+  return false; // Windows：由 main.js 复用 UAC 提权助手验证
+}
+
+module.exports = { isElevated, relaunchElevated, isHelper, lastElevationError, authenticate };

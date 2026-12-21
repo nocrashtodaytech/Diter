@@ -69,6 +69,7 @@ contextBridge.exposeInMainWorld('diter', {
   assertWritable: (p) => ipcRenderer.invoke('diter:assert-writable', p),
   reveal: (p) => ipcRenderer.invoke('diter:reveal', p),
   readLog: (p) => ipcRenderer.invoke('diter:read-log', p),
+  authorizeLogAccess: () => ipcRenderer.invoke('diter:authorize-log-access'),
   detectVentoy: (deviceId) => ipcRenderer.invoke('diter:detect-ventoy', deviceId),
   copyToVentoy: (payload) => ipcRenderer.invoke('diter:copy-to-ventoy', payload),
   openExternal: (url) => ipcRenderer.invoke('diter:open-external', url),

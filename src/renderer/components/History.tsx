@@ -11,6 +11,7 @@ export function History({ onClose }: { onClose: () => void }) {
   const [viewing, setViewing] = useState<HistoryEntry | null>(null);
   const [log, setLog] = useState<{ content: string; error?: string } | null>(null);
   const [loadingLog, setLoadingLog] = useState(false);
+  const [authorizing, setAuthorizing] = useState(false);
 
   useEffect(() => {
     api()
@@ -24,12 +25,32 @@ export function History({ onClose }: { onClose: () => void }) {
     setLog(null);
     setLoadingLog(true);
     try {
-      const r = await api().readLog(h.logFile);
+      let r = await api().readLog(h.logFile);
+      if (r.needAuth) {
+        // 日志含设备 / 系统信息等隐私，查看前需系统密码授权
+        setAuthorizing(true);
+        const a = await api().authorizeLogAccess();
+        if (a?.ok) {
+          r = await api().readLog(h.logFile);
+        } else {
+          setLog({ content: '', error: a?.message || t('elevateFailed') });
+          return;
+        }
+      }
       setLog(r.ok ? { content: r.content || '' } : { content: '', error: r.error || t('unknownError') });
     } catch (e: any) {
       setLog({ content: '', error: e?.message || t('unknownError') });
     } finally {
       setLoadingLog(false);
+      setAuthorizing(false);
+    }
+  };
+
+  const revealLogFile = async (h: HistoryEntry) => {
+    const r = await api().reveal(h.logFile);
+    if (r?.needAuth) {
+      const a = await api().authorizeLogAccess();
+      if (a?.ok) await api().reveal(h.logFile);
     }
   };
 
@@ -75,7 +96,7 @@ export function History({ onClose }: { onClose: () => void }) {
 
           <div className="history-log-title">{t('logContent')}</div>
           {loadingLog ? (
-            <div className="history-log-loading">{t('checkingUpdate')}</div>
+            <div className="history-log-loading">{authorizing ? t('waitingAuth') : t('checkingUpdate')}</div>
           ) : log?.error ? (
             <div className="history-error">{log.error}</div>
           ) : (
@@ -117,7 +138,7 @@ export function History({ onClose }: { onClose: () => void }) {
                   <button className="btn ghost sm" onClick={() => openLog(h)}>
                     {t('viewLog')}
                   </button>
-                  <button className="btn ghost sm" onClick={() => api().reveal(h.logFile)}>
+                  <button className="btn ghost sm" onClick={() => revealLogFile(h)}>
                     {t('revealLog')}
                   </button>
                 </div>
