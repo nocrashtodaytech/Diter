@@ -22,6 +22,8 @@ let win = null;
 /* ---------- 预挂载镜像（root 助手无 GUI 会话，hdiutil attach 会被拒） ---------- */
 // jobId -> { devEntry, mountPoint, mountPoints }
 const pendingMounts = new Map();
+// jobId -> 临时镜像路径（硬链接/复制到 /tmp 供 root 助手读取，写完清理）
+const preparedImages = new Map();
 
 /** 是否需要为镜像文件预挂载（.app 安装器无需挂载） */
 function needsMount(imagePath, imageInfo) {
@@ -52,6 +54,25 @@ async function detachPreMounted(m) {
     await run('hdiutil', ['detach', target, '-force'], { timeout: 60000 });
   } catch {
     // 静默失败：用户可手动推出
+  }
+}
+
+/** root 助手读 Downloads/Desktop/Documents 下的镜像会被 macOS TCC 拦截（EPERM），
+ *  即使 root 也会被拒 —— 这正是「无法写入」的根因。解法：把镜像硬链接（或复制）
+ *  到 /tmp（root 助手已验证可读写），任务终结后再清理。返回临时路径；失败返回 null。 */
+function prepareImageForHelper(imagePath) {
+  if (!imagePath || process.platform !== 'darwin') return null;
+  try {
+    const ext = path.extname(imagePath) || '.img';
+    const dst = path.join('/tmp', `diter-img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`);
+    try {
+      fs.linkSync(imagePath, dst); // 同卷硬链接：瞬间完成、零额外空间
+    } catch {
+      fs.copyFileSync(imagePath, dst); // 跨卷等失败则复制
+    }
+    return dst;
+  } catch {
+    return null;
   }
 }
 
@@ -408,6 +429,11 @@ function onAnyEvent(e) {
       pendingMounts.delete(e.jobId);
       detachPreMounted(m);
     }
+    const tmp = preparedImages.get(e.jobId);
+    if (tmp) {
+      preparedImages.delete(e.jobId);
+      try { fs.unlinkSync(tmp); } catch {}
+    }
   }
   broadcast(e);
 }
@@ -633,17 +659,24 @@ ipcMain.handle('diter:start', async (_e, payload) => {
     return started;
   }
 
-  // 其余镜像：整段委托给 root 助手执行
+  // 其余镜像：整段委托给 root 助手执行。
+  // root 助手读 Downloads/Desktop/Documents 下的镜像会被 macOS TCC 拦（EPERM），
+  // 故先把镜像硬链接/复制到 /tmp（助手可访问），任务终结后再清理。
   if (hasHelper) {
     let started;
+    let tempImage = null;
     try {
+      tempImage = prepareImageForHelper(payload.imagePath);
       const helperPayload = { ...payload, lang: loadLanguage() };
+      if (tempImage) helperPayload.imagePath = tempImage;
       started = await helper.start(pre ? { ...helperPayload, preMounted: pre } : helperPayload);
     } catch (e) {
+      if (tempImage) { try { fs.unlinkSync(tempImage); } catch {} }
       if (pre) detachPreMounted(pre);
       throw e;
     }
     if (pre && started?.jobId) pendingMounts.set(started.jobId, pre);
+    if (tempImage && started?.jobId) preparedImages.set(started.jobId, tempImage);
     return started;
   }
 
