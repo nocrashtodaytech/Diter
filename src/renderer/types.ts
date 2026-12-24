@@ -191,6 +191,7 @@ export interface DiterApi {
   detectVentoy(deviceId: string): Promise<{ isVentoy: boolean; dataDir?: string | null; error?: string }>;
   copyToVentoy(payload: { deviceId: string; imagePaths: string[] }): Promise<{ copied: { name: string; bytes: number }[]; dataDir: string }>;
   openExternal(url: string): Promise<void>;
+  openTccSettings(): Promise<void>;
   markDonatePrompted(): Promise<void>;
   openDonate(): Promise<void>;
   getLanguage(): Promise<Lang>;

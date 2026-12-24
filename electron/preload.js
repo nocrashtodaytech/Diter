@@ -73,6 +73,7 @@ contextBridge.exposeInMainWorld('diter', {
   detectVentoy: (deviceId) => ipcRenderer.invoke('diter:detect-ventoy', deviceId),
   copyToVentoy: (payload) => ipcRenderer.invoke('diter:copy-to-ventoy', payload),
   openExternal: (url) => ipcRenderer.invoke('diter:open-external', url),
+  openTccSettings: () => ipcRenderer.invoke('diter:open-tcc-settings'),
   markDonatePrompted: () => ipcRenderer.invoke('diter:donate-prompted'),
   openDonate: () => ipcRenderer.invoke('diter:open-donate'),
   getLanguage: () => ipcRenderer.invoke('diter:get-language'),

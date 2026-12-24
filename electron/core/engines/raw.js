@@ -62,6 +62,13 @@ async function writeRaw(o) {
     dst = await fsp.open(targetNode, 'r+');
   } catch (e) {
     await src.close();
+    // macOS 上 root 助手直接 open /dev/rdisk 会被 TCC「可移动宗卷」保护拦截（EPERM），
+    // 需要用户授予「完全磁盘访问权限」。这里单独用 MAC_TCC 标记，前端据此引导授权。
+    if (process.platform === 'darwin' && (e.code === 'EACCES' || e.code === 'EPERM')) {
+      const err = new Error(t('errMacTcc'));
+      err.code = 'MAC_TCC';
+      throw err;
+    }
     const hint =
       e.code === 'EACCES' || e.code === 'EPERM'
         ? t('errPermission')

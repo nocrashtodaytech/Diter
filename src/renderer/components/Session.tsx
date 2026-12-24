@@ -2,6 +2,7 @@ import React from 'react';
 import type { Device, ImageInfo } from '../types';
 import { Alert, Check, Spin } from './Icons';
 import { useI18n, t } from '../i18n';
+import { api } from '../api';
 
 export interface Progress {
   pct: number;
@@ -323,6 +324,11 @@ export function ErrorView({
         </pre>
       )}
       <div className="result-actions">
+        {error?.code === 'MAC_TCC' && (
+          <button className="btn ghost" onClick={() => api().openTccSettings()}>
+            {t('openPrivacySettings')}
+          </button>
+        )}
         <button className="btn primary" onClick={onBack}>
           {t('retry')}
         </button>

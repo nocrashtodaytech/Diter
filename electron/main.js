@@ -817,6 +817,13 @@ ipcMain.handle('diter:open-external', async (_e, url) => {
   if (typeof url === 'string' && /^https?:\/\//i.test(url)) shell.openExternal(url);
 });
 
+// 打开 macOS「完全磁盘访问权限」设置页（写盘被 TCC 拦截时引导用户授权）
+ipcMain.handle('diter:open-tcc-settings', () => {
+  if (process.platform === 'darwin') {
+    shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles');
+  }
+});
+
 /* ----------------------------- 检查更新 ----------------------------- */
 
 // 更新全局状态（主进程单例维护）：前端面板关闭/重开都能恢复进度，避免重复下载
