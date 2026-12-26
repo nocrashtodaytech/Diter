@@ -21,4 +21,4 @@ A patch release that fixes writing to a USB drive on macOS when Full Disk Access
 If Diter helps you, please give it a ⭐ [star on GitHub](https://github.com/nocrashtodaytech/Diter)!
 
 by nocrashtodaytech
-2026/12/25
+2026/12/26
